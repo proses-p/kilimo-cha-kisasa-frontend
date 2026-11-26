@@ -4,7 +4,10 @@ import { useAuth } from './context/useAuth';
 import Login      from './pages/Login';
 import Register   from './pages/Register';
 import Landing  from './pages/Dashboard/Landing';
+import AIAssistant from './pages/AIAssistant';
+import Weather from './pages/Weather';
 import Farms      from './pages/Farms';
+import FarmCreate from './pages/FarmCreate';
 import FarmDetail from './pages/FarmDetail';
 import Dashboard  from './pages/Dashboard';
 import AdminRoutes from './admin/routes/AdminRoutes';
@@ -40,10 +43,37 @@ const AppContent = () => {
                 />
 
                 <Route
+                    path="/ai-assistant"
+                    element={
+                        <ProtectedRoute>
+                            <AIAssistant />
+                        </ProtectedRoute>
+                    }
+                />
+
+                <Route
+                    path="/weather"
+                    element={
+                        <ProtectedRoute>
+                            <Weather />
+                        </ProtectedRoute>
+                    }
+                />
+
+                <Route
                     path="/farms"
                     element={
                         <ProtectedRoute>
                             <Farms />
+                        </ProtectedRoute>
+                    }
+                />
+
+                <Route
+                    path="/farms/create"
+                    element={
+                        <ProtectedRoute>
+                            <FarmCreate />
                         </ProtectedRoute>
                     }
                 />

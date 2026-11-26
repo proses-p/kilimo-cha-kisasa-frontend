@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import api from '../api/axios';
@@ -21,27 +21,16 @@ export default function Farms() {
     const navigate         = useNavigate();
 
     // ── Pakia mashamba ──
-    useEffect(() => {
-
-    const fetchFarms = () => {
-        setLoading(true);
+    const refreshFarms = useCallback(() => {
         api.get('/farms')
            .then(res => setFarms(res.data.data))
            .catch(() => setError('Imeshindwa kupakia mashamba.'))
            .finally(() => setLoading(false));
-    };
-
-        fetchFarms();
     }, []);
+    useEffect(() => {
+        refreshFarms();
+    }, [refreshFarms]);
 
-
-    // ── Fungua modal ya kuongeza ──
-    const openAdd = () => {
-        setEditFarm(null);
-        setForm({ name: '', location: '', latitude: '', longitude: '', size_acres: '', soil_type: '' });
-        setError('');
-        setShowModal(true);
-    };
 
     // ── Fungua modal ya kuhariri ──
     const openEdit = (farm, e) => {
@@ -59,7 +48,7 @@ export default function Farms() {
         setShowModal(true);
     };
 
-    // ── Hifadhi (ongeza au hariri) ──
+    // ── Hifadhi mabadiliko ──
     const handleSave = async () => {
         if (!form.name || !form.location || !form.size_acres || !form.soil_type) {
             setError('Jaza sehemu zote zinazohitajika.');
@@ -73,14 +62,10 @@ export default function Farms() {
         setSaving(true);
         setError('');
         try {
-            if (editFarm) {
-                await api.put(`/farms/${editFarm.id}`, form);
-            } else {
-                await api.post('/farms', form);
-            }
+            await api.put(`/farms/${editFarm.id}`, form);
             setShowModal(false);
-            fetchFarms();
-        } catch (err) {
+            refreshFarms();
+        } catch {
             setError('Kuna tatizo. Jaribu tena.');
         } finally {
             setSaving(false);
@@ -93,7 +78,7 @@ export default function Farms() {
         if (!window.confirm(`Futa "${farm.name}"? Mazao yake yote yatafutwa pia.`)) return;
         try {
             await api.delete(`/farms/${farm.id}`);
-            fetchFarms();
+            refreshFarms();
         } catch {
             alert('Imeshindwa kufuta. Jaribu tena.');
         }
@@ -169,7 +154,7 @@ export default function Farms() {
                         <h2 style={s.pageTitle}>Mashamba Yangu</h2>
                         <p style={s.pageSub}>Una mashamba {farms.length} yaliyosajiliwa</p>
                     </div>
-                    <button style={s.btnBig} onClick={openAdd}>+ Ongeza Shamba</button>
+                    <button style={s.btnBig} onClick={() => navigate('/farms/create')}>+ Ongeza Shamba</button>
                 </div>
 
                 {/* Content */}
@@ -179,7 +164,7 @@ export default function Farms() {
                     <div style={s.empty}>
                         <div style={s.emptyIcon}>🌾</div>
                         <p style={s.emptyText}>Bado huna shamba lolote.</p>
-                        <button style={s.btnBig} onClick={openAdd}>Ongeza Shamba la Kwanza</button>
+                        <button style={s.btnBig} onClick={() => navigate('/farms/create')}>Ongeza Shamba la Kwanza</button>
                     </div>
                 ) : (
                     <div style={s.grid}>
@@ -230,12 +215,12 @@ export default function Farms() {
                 )}
             </div>
 
-            {/* ── MODAL ── */}
+            {/* ── EDIT MODAL ── */}
             {showModal && (
                 <div style={s.overlay} onClick={(e) => { if (e.target === e.currentTarget) setShowModal(false); }}>
                     <div style={s.modal}>
                         <h3 style={s.modalTitle}>
-                            {editFarm ? '✏️ Hariri Shamba' : '🌾 Ongeza Shamba Jipya'}
+                            ✏️ Hariri Shamba
                         </h3>
 
                         {error && <div style={s.err}>{error}</div>}
