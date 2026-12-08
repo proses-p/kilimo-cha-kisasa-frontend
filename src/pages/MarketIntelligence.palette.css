@@ -1,0 +1,624 @@
+.market-page {
+  --mi-ink: #0f172a;
+  --mi-green: #15803d;
+  --mi-deep: #0f172a;
+  --mi-bright: #10b981;
+  --mi-gold: #f59e0b;
+  --mi-muted: #475569;
+  --mi-soft: #f8fafc;
+  --mi-line: #e2e8f0;
+  --mi-card: #ffffff;
+  --mi-shadow: 0 12px 35px #0f172a0b;
+  color: #0f172a;
+  background: #ffffff;
+}
+
+.market-page,
+.market-page .market-header,
+.market-page .market-footer {
+  background-color: #ffffff;
+}
+
+.market-page .market-header {
+  border-color: #e2e8f0;
+}
+
+.market-page .market-brand,
+.market-page .market-back-link,
+.market-page .market-brand > span:last-child > span {
+  color: #0f172a;
+}
+
+.market-page .market-brand > span:last-child > span {
+  color: #64748b;
+}
+
+.market-page .market-brand-icon {
+  color: #ffffff;
+  background: #15803d;
+}
+
+.market-page .market-nav {
+  color: #334155;
+}
+
+.market-page .market-back-link {
+  border-color: #e2e8f0;
+  color: #15803d;
+}
+
+.market-page .market-ticker {
+  color: #334155;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.market-page .ticker-label {
+  color: #166534;
+  background: #ecfdf5;
+}
+
+.market-page .ticker-label b {
+  color: #15803d;
+}
+
+.market-page .ticker-market,
+.market-page .market-ticker-item small {
+  color: #475569;
+}
+
+.market-page .market-ticker-item strong {
+  color: #0f172a;
+}
+
+.market-page .market-ticker-item {
+  border-color: #e2e8f0;
+}
+
+.market-page .ticker-change.up,
+.market-page .market-price-change.is-up {
+  color: #10b981;
+}
+
+.market-page .ticker-change.down,
+.market-page .market-price-change.is-down,
+.market-page .loss-note {
+  color: #ef4444;
+}
+
+.market-page .live-pulse {
+  background: #10b981;
+  box-shadow: 0 0 0 3px #10b98124;
+}
+
+.market-page .market-hero {
+  color: #0f172a;
+  background: #ffffff;
+}
+
+.market-page .market-hero:before {
+  opacity: 0.18;
+  background-image: radial-gradient(#94a3b8 0.6px, transparent 0.6px);
+}
+
+.market-page .market-hero-grain {
+  opacity: 0.35;
+  background: radial-gradient(ellipse at 75% 55%, #ecfdf5, transparent 48%);
+}
+
+.market-page .market-hero-copy .market-eyebrow,
+.market-page .market-hero-description,
+.market-page .market-hero-trust {
+  color: #475569;
+}
+
+.market-page .market-hero-copy h1 {
+  color: #0f172a;
+}
+
+.market-page .market-hero-copy h1 em,
+.market-page .market-section-heading h2 em {
+  color: #15803d;
+}
+
+.market-page .market-hero-copy .market-eyebrow .live-pulse {
+  background: #10b981;
+}
+
+.market-page .market-hero-trust svg {
+  color: #15803d;
+}
+
+.market-page .market-hero-actions .market-action {
+  color: #ffffff;
+  background: #15803d;
+}
+
+.market-page .market-hero-actions .market-action:hover,
+.market-page .market-action:hover {
+  background: #166534;
+}
+
+.market-page .market-text-action {
+  color: #334155;
+}
+
+.market-page .hero-visual-glow {
+  background: #10b98112;
+}
+
+.market-page .hero-chart-card {
+  border-color: #e2e8f0;
+  color: #0f172a;
+  background: #ffffff;
+  box-shadow: 0 24px 55px #0f172a12;
+}
+
+.market-page .hero-chart-top,
+.market-page .hero-chart-top small,
+.market-page .hero-chart-labels,
+.market-page .hero-visual-market-row {
+  color: #64748b;
+}
+
+.market-page .hero-chart-top > span,
+.market-page .hero-market-price strong,
+.market-page .hero-visual-market-row strong {
+  color: #0f172a;
+}
+
+.market-page .hero-market-price > span,
+.market-page .hero-visual-market-row > span i {
+  color: #10b981;
+}
+
+.market-page .hero-chart-card > svg stop {
+  stop-color: #3b82f6;
+}
+
+.market-page .hero-chart-card > svg path:last-child {
+  stroke: #3b82f6;
+}
+
+.market-page .hero-visual-market-row {
+  border-color: #e2e8f0;
+}
+
+.market-page .hero-opportunity-float {
+  border-color: #d1fae5;
+  color: #0f172a;
+  background: #ffffff;
+  box-shadow: 0 15px 32px #0f172a14;
+}
+
+.market-page .hero-opportunity-float > span {
+  color: #15803d;
+  background: #ecfdf5;
+}
+
+.market-page .hero-opportunity-float > div small,
+.market-page .hero-opportunity-float > div strong i {
+  color: #64748b;
+}
+
+.market-page .hero-opportunity-float > div strong,
+.market-page .hero-opportunity-float > svg {
+  color: #10b981;
+}
+
+.market-page .hero-bottom-note {
+  border-color: #e2e8f0;
+  color: #64748b;
+}
+
+.market-page .market-section-heading h2,
+.market-page .opportunity-bottom > div strong,
+.market-page .market-table-price {
+  color: #0f172a;
+}
+
+.market-page .market-section-heading .market-eyebrow {
+  color: #475569;
+}
+
+.market-page .market-section-heading .market-eyebrow svg {
+  color: #15803d;
+}
+
+.market-page .market-heading-note {
+  color: #475569;
+}
+
+.market-page .opportunity-section {
+  background: #ffffff;
+}
+
+.market-page .opportunity-card,
+.market-page .price-card,
+.market-page .market-filter-bar,
+.market-page .market-table-wrap,
+.market-page .calculator-form,
+.market-page .profit-summary,
+.market-page .forecast-chart-card {
+  border-color: #e2e8f0;
+  color: #0f172a;
+  background: #ffffff;
+  box-shadow: 0 8px 24px #0f172a08;
+}
+
+.market-page .opportunity-card:hover,
+.market-page .price-card:hover {
+  box-shadow: 0 14px 30px #0f172a12;
+}
+
+.market-page .opportunity-rank,
+.market-page .trade-route small,
+.market-page .trade-route > div > span,
+.market-page .opportunity-distance,
+.market-page .opportunity-bottom > div small {
+  color: #64748b;
+}
+
+.market-page .opportunity-roi {
+  color: #047857;
+  background: #ecfdf5;
+}
+
+.market-page .route-arrow {
+  border-color: #d1fae5;
+  color: #15803d;
+}
+
+.market-page .opportunity-bottom {
+  border-color: #e2e8f0;
+}
+
+.market-page .opportunity-bottom > div strong {
+  color: #10b981;
+}
+
+.market-page .opportunity-action {
+  border-color: #d1fae5;
+  color: #15803d;
+  background: #f0fdf4;
+}
+
+.market-page .opportunity-action:hover {
+  color: #ffffff;
+  background: #15803d;
+}
+
+.market-page .explorer-section,
+.market-page .forecast-section {
+  border-color: #e2e8f0;
+  background: #f8fafc;
+}
+
+.market-page .market-filter-bar label > span,
+.market-page .market-result-count span,
+.market-page .price-card-heading > div > span,
+.market-page .price-card-price > span,
+.market-page .price-card-footer small {
+  color: #64748b;
+}
+
+.market-page .market-filter-bar select,
+.market-page .calculator-field select,
+.market-page .volume-number input {
+  border-color: #cbd5e1;
+  color: #0f172a;
+  background: #ffffff;
+}
+
+.market-page .market-filter-bar select:focus,
+.market-page .calculator-field select:focus,
+.market-page .volume-number input:focus {
+  border-color: #15803d;
+  box-shadow: 0 0 0 3px #10b98124;
+}
+
+.market-page .market-result-count {
+  color: #15803d;
+}
+
+.market-page .price-card-heading h3,
+.market-page .price-card-price strong {
+  color: #0f172a;
+}
+
+.market-page .supply-badge.harvest {
+  color: #047857;
+  background: #d1fae5;
+}
+
+.market-page .supply-badge.scarcity {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+
+.market-page .supply-badge.normal {
+  color: #92400e;
+  background: #fef3c7;
+}
+
+.market-page .price-card-footer {
+  border-color: #e2e8f0;
+  color: #334155;
+}
+
+.market-page .market-table th {
+  color: #475569;
+  background: #f1f5f9;
+}
+
+.market-page .market-table td {
+  border-color: #e2e8f0;
+  color: #475569;
+}
+
+.market-page .market-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.market-page .market-table .market-table-place,
+.market-page .market-table .market-table-price {
+  color: #0f172a;
+}
+
+.market-page .market-table .market-sparkline {
+  color: #3b82f6;
+}
+
+.market-page .calculator-step-heading h3,
+.market-page .summary-top h3,
+.market-page .cost-list strong,
+.market-page .forecast-chart-head h3 {
+  color: #0f172a;
+}
+
+.market-page .calculator-step-heading > span {
+  color: #15803d;
+  background: #ecfdf5;
+}
+
+.market-page .calculator-step-heading p,
+.market-page .calculator-field > span,
+.market-page .vehicle-field small,
+.market-page .calculation-footnote {
+  color: #64748b;
+}
+
+.market-page .route-swap {
+  border-color: #cbd5e1;
+  color: #15803d;
+  background: #ffffff;
+}
+
+.market-page .route-swap:hover {
+  background: #f0fdf4;
+}
+
+.market-page .volume-control,
+.market-page .summary-vehicle {
+  border-color: #e2e8f0;
+  color: #334155;
+  background: #f8fafc;
+}
+
+.market-page .volume-label,
+.market-page .bag-equivalent strong {
+  color: #0f172a;
+}
+
+.market-page .volume-number,
+.market-page .volume-scale,
+.market-page .bag-equivalent {
+  color: #64748b;
+}
+
+.market-page .bag-equivalent,
+.market-page .cost-list,
+.market-page .summary-route {
+  border-color: #e2e8f0;
+}
+
+.market-page .summary-live {
+  color: #15803d;
+}
+
+.market-page .summary-vehicle {
+  color: #475569;
+}
+
+.market-page .summary-route {
+  color: #334155;
+}
+
+.market-page .summary-route-line {
+  color: #64748b;
+}
+
+.market-page .summary-route-line i {
+  background: #10b981;
+}
+
+.market-page .profit-total > span,
+.market-page .profit-total > small {
+  color: #475569;
+}
+
+.market-page .profit-total > strong,
+.market-page .cost-list .revenue-row,
+.market-page .cost-list .revenue-row strong,
+.market-page .break-even,
+.market-page .break-even strong {
+  color: #10b981;
+}
+
+.market-page .profit-total > strong.loss {
+  color: #ef4444;
+}
+
+.market-page .cost-list > div {
+  color: #334155;
+}
+
+.market-page .cost-list .revenue-row {
+  border-color: #e2e8f0;
+}
+
+.market-page .buying-dot,
+.market-page .bar-buying {
+  background: #3b82f6;
+}
+
+.market-page .transport-dot,
+.market-page .bar-transport {
+  background: #f59e0b;
+}
+
+.market-page .levy-dot,
+.market-page .handling-dot,
+.market-page .bar-levies {
+  background: #64748b;
+}
+
+.market-page .revenue-dot,
+.market-page .bar-profit {
+  background: #10b981;
+}
+
+.market-page .cost-bar-label,
+.market-page .bar-legend {
+  color: #64748b;
+}
+
+.market-page .cost-stacked-bar {
+  background: #e2e8f0;
+}
+
+.market-page .break-even {
+  background: #ecfdf5;
+}
+
+.market-page .break-even > span,
+.market-page .break-even small {
+  color: #334155;
+}
+
+.market-page .loss-note {
+  color: #ef4444;
+}
+
+.market-page .forecast-chart-head > div > span,
+.market-page .forecast-chart-head h3 small,
+.market-page .forecast-values > div span {
+  color: #64748b;
+}
+
+.market-page .forecast-crop {
+  color: #15803d;
+  background: #ecfdf5;
+}
+
+.market-page .chart-legend,
+.market-page .chart-axis-label,
+.market-page .chart-date-label {
+  color: #64748b;
+}
+
+.market-page .chart-legend .legend-history,
+.market-page .chart-history-line {
+  stroke: #3b82f6;
+  background: #3b82f6;
+}
+
+.market-page .chart-legend .legend-projection,
+.market-page .chart-projection-line {
+  stroke: #f59e0b;
+  background: #f59e0b;
+}
+
+.market-page .chart-area {
+  fill: url(#forecast-gradient);
+}
+
+.market-page #forecast-gradient stop {
+  stop-color: #3b82f6;
+}
+
+.market-page .chart-gridline {
+  stroke: #e2e8f0;
+}
+
+.market-page .chart-axis-label,
+.market-page .chart-date-label {
+  fill: #64748b;
+}
+
+.market-page .chart-now-marker {
+  stroke: #94a3b8;
+}
+
+.market-page .forecast-values {
+  border-color: #e2e8f0;
+}
+
+.market-page .forecast-values > div strong {
+  color: #334155;
+}
+
+.market-page .forecast-values > div:last-child strong,
+.market-page .forecast-values > div strong small,
+.market-page .forecast-values > svg {
+  color: #10b981;
+}
+
+.market-page .market-insight-card {
+  border-color: #fde68a;
+  background: #fffbeb;
+}
+
+.market-page .insight-icon {
+  color: #b45309;
+  background: #fef3c7;
+}
+
+.market-page .insight-label,
+.market-page .insight-supply {
+  color: #b45309;
+}
+
+.market-page .market-insight-card h3 {
+  color: #0f172a;
+}
+
+.market-page .market-insight-card > p,
+.market-page .insight-supply span,
+.market-page .insight-supply strong,
+.market-page .forecast-disclaimer {
+  color: #475569;
+}
+
+.market-page .insight-supply {
+  border-color: #fde68a;
+}
+
+.market-page .market-footer {
+  border-color: #e2e8f0;
+}
+
+.market-page .market-footer p {
+  color: #64748b;
+}
+
+.market-page .market-footer > .market-shell > span {
+  color: #15803d;
+}
+
+@media (prefers-color-scheme: dark) {
+  .market-page {
+    color: #0f172a;
+    background: #ffffff;
+  }
+}

@@ -4,6 +4,7 @@ import { useAuth } from './context/useAuth';
 import Login      from './pages/Login';
 import Register   from './pages/Register';
 import Landing  from './pages/Dashboard/Landing';
+import MarketIntelligence from './pages/MarketIntelligence';
 import AIAssistant from './pages/AIAssistant';
 import Weather from './pages/Weather';
 import Farms      from './pages/Farms';
@@ -29,6 +30,8 @@ const AppContent = () => {
 
             <Routes>
                 <Route path="/" element={<Landing />} />
+                <Route path="/soko-na-fursa" element={<MarketIntelligence />} />
+                <Route path="/market-intelligence" element={<MarketIntelligence />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
 
