@@ -1,13 +1,18 @@
-import { ArrowDown, ArrowRight, BadgePercent, MapPin, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowDown, ArrowRight, BadgePercent, Database, MapPin, ShieldCheck, Sparkles } from 'lucide-react';
 import { calculateArbitrageOpportunities } from '../../utils/arbitrageEngine';
 import { formatTZS } from './tanzaniaMarketData';
 
-export default function ArbitrageOpportunities({ onCalculate, markets }) {
+export default function ArbitrageOpportunities({ onCalculate, markets, source }) {
   const opportunities = calculateArbitrageOpportunities(markets);
   return <section className="opportunity-section market-shell" id="fursa">
     <div className="market-section-heading">
       <div><p className="market-eyebrow"><Sparkles size={14} /> Fursa za leo kwa vijana</p><h2>Fursa zinazolipa.<br /><em>Hatua inayofuata ni yako.</em></h2></div>
       <p className="market-heading-note">Njia bora za mazao yote, zilizopangwa kwa faida halisi na ROI kwa shehena sanifu ya tani 10.</p>
+    </div>
+    <div className="opportunity-source-badge" role="note">
+      <Database size={13} />
+      <span>Data: Supabase Market Feed <span aria-hidden="true">•</span> Mwenendo wa Soko</span>
+      {source === 'baseline' && <small>Makadirio ya msingi</small>}
     </div>
     <div className="opportunity-grid">
       {opportunities.map((deal, index) => <article className={`opportunity-card opportunity-card-${index + 1}`} key={deal.id}>

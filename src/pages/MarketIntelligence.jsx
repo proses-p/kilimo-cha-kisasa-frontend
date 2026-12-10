@@ -78,9 +78,9 @@ export default function MarketIntelligence() {
     <header className="market-header">
       <div className="market-header-inner">
         <Link to="/" className="market-brand"><span className="market-brand-icon"><Leaf size={17} /></span><span>Kilimo<span>Cha Kisasa</span></span></Link>
-        <div className={`market-sync-status ${marketData.source}`} title={marketData.warning || `Sasisho la mwisho: ${updatedLabel}`} role="status">
+        <div className={`market-sync-status ${marketData.source === 'baseline' ? 'stale' : marketData.source}`} title={marketData.warning || `Sasisho la mwisho: ${updatedLabel}`} role="status">
           {marketData.source === 'loading' ? <LoaderCircle size={13} className="is-refreshing" /> : marketData.source === 'error' ? <WifiOff size={13} /> : marketData.source === 'live' ? <Database size={13} /> : <CheckCircle2 size={13} />}
-          <span><strong>{marketData.source === 'loading' ? 'Inapakia Supabase' : marketData.source === 'error' ? 'Bei hazipatikani' : marketData.source === 'live' ? 'Live (from Supabase)' : 'Stale (Supabase)'}</strong><small>{updatedLabel}</small></span>
+          <span><strong>{marketData.source === 'loading' ? 'Inapakia Supabase' : marketData.source === 'error' ? 'Bei hazipatikani' : marketData.source === 'live' ? 'Live (from Supabase)' : marketData.source === 'baseline' ? 'Makadirio ya msingi' : 'Stale (Supabase)'}</strong><small>{updatedLabel}</small></span>
           <button type="button" onClick={refreshMarketPrices} disabled={refreshing} aria-label="Onyesha upya bei za soko" title="Onyesha upya bei">
             <RefreshCw size={13} className={refreshing ? 'is-refreshing' : ''} />
           </button>
@@ -98,12 +98,12 @@ export default function MarketIntelligence() {
     <MarketTicker markets={marketData.markets} live={marketData.source === 'live'} />
     {marketData.source === 'loading' && <div className="market-data-state loading" role="status"><LoaderCircle size={19} className="is-refreshing" /><div><strong>Inapakia bei za soko</strong><span>Inaangalia Supabase na kusasisha taarifa zilizopitwa na wakati.</span></div></div>}
     {marketData.source === 'error' && <div className="market-data-state error" role="alert"><WifiOff size={19} /><div><strong>Bei za soko hazipatikani</strong><span>{marketData.warning || 'Hakikisha muunganisho wa Supabase na huduma ya usawazishaji.'}</span></div><button type="button" className="market-action" onClick={refreshMarketPrices} disabled={refreshing}><RefreshCw size={14} className={refreshing ? 'is-refreshing' : ''} /> Jaribu tena</button></div>}
-    {marketData.source === 'stale' && <div className="market-data-state stale" role="status"><Database size={17} /><div><strong>Bei zilizohifadhiwa Supabase zimepitwa na wakati</strong><span>{marketData.warning || 'Usawazishaji haukufanikiwa.'} · Sasisho la mwisho: {updatedLabel}</span></div><button type="button" className="market-action" onClick={refreshMarketPrices} disabled={refreshing}><RefreshCw size={14} className={refreshing ? 'is-refreshing' : ''} /> Jaribu tena</button></div>}
+    {(marketData.source === 'stale' || marketData.source === 'baseline') && <div className="market-data-state stale" role="status"><Database size={17} /><div><strong>{marketData.source === 'baseline' ? 'Bei za makadirio ya msingi' : 'Bei zilizohifadhiwa Supabase zimepitwa na wakati'}</strong><span>{marketData.warning || 'Usawazishaji haukufanikiwa.'} · Sasisho la mwisho: {updatedLabel}</span></div><button type="button" className="market-action" onClick={refreshMarketPrices} disabled={refreshing}><RefreshCw size={14} className={refreshing ? 'is-refreshing' : ''} /> Jaribu tena</button></div>}
     <section className="market-hero">
       <div className="market-hero-grain" />
       <div className="market-hero-inner market-shell">
         <div className="market-hero-copy">
-          <p className="market-eyebrow"><span className="live-pulse" /> SOKO LA TANZANIA · DATA YA SOKO</p>
+          <p className="market-eyebrow">{marketData.source === 'live' && <span className="live-pulse" />} SOKO LA TANZANIA · DATA YA SOKO</p>
           <h1>Nunua kwa akili.<br /><em>Uza kwa faida.</em></h1>
           <p className="market-hero-description">Bei za mazao, fursa za biashara na gharama za usafirishaji—taarifa za kukusaidia kufanya uamuzi unaoeleweka kabla ya kuwekeza.</p>
           <div className="market-hero-actions"><a className="market-action" href="#fursa">Angalia fursa za leo <ArrowRight size={16} /></a><a className="market-text-action" href="#kikokotoo">Kokotoa faida <ArrowDown size={15} /></a></div>
@@ -112,7 +112,7 @@ export default function MarketIntelligence() {
         <div className="market-hero-visual">
           <div className="hero-visual-glow" />
           <div className="hero-chart-card">
-            <div className="hero-chart-top"><span><i className="live-pulse" /> MAHINDI · SUPABASE</span><small>Gunia la 100kg · TZS</small></div>
+            <div className="hero-chart-top"><span>{marketData.source === 'live' && <i className="live-pulse" />} MAHINDI · SUPABASE</span><small>Gunia la 100kg · TZS</small></div>
             <div className="hero-market-price"><strong>{featuredMarkets[0] ? formatTZS(marketPrice(featuredMarkets[0], 'maize') * 100) : '—'}</strong><span>{featuredMarkets[0]?.market || 'Hakuna bei'}</span></div>
             <div className="hero-live-market-list">{featuredMarkets.map((market) => <div className="hero-visual-market-row" key={market.id}><span><i /> {market.market}, {market.region}</span><strong>{formatTZS(marketPrice(market, 'maize') * 100)} <small>/ gunia</small></strong></div>)}</div>
           </div>
@@ -121,7 +121,7 @@ export default function MarketIntelligence() {
       <div className="hero-bottom-note market-shell"><span>Bei kutoka Supabase · Sasisho la mwisho: {updatedLabel}</span><span>Uza kwa taarifa. Biashara kwa uelewa.</span></div>
     </section>
     {marketData.markets.length > 0 && <>
-      <ArbitrageOpportunities onCalculate={calculateOpportunity} markets={marketData.markets} />
+      <ArbitrageOpportunities onCalculate={calculateOpportunity} markets={marketData.markets} source={marketData.source} />
       <RegionPriceExplorer crop={crop} onCropChange={changeCrop} markets={marketData.markets} />
       <TransportProfitCalculator crop={crop} onCropChange={changeCrop} sourceId={sourceId} onSourceChange={setSourceId} destinationId={destinationId} onDestinationChange={setDestinationId} tons={tons} onTonsChange={setTons} vehicleId={vehicleId} onVehicleChange={setVehicleId} markets={marketData.markets} />
       <PriceForecastChart crop={crop} destinationId={destinationId} markets={marketData.markets} />

@@ -3,6 +3,7 @@ import { CROPS } from '../pages/market/tanzaniaMarketData';
 export type MarketPriceEntry = {
   id: string;
   region: string;
+  district?: string;
   market: string;
   crop_name?: string;
   crop?: string;
@@ -19,6 +20,7 @@ export type MarketPriceEntry = {
   price_date?: string | null;
   updated_at?: string | null;
   livePrices?: Record<string, boolean>;
+  priceSources?: Record<string, string>;
   isLive?: boolean;
   active?: boolean;
   is_active?: boolean;
@@ -78,12 +80,55 @@ const normalize = (value: string) => value
 
 const cropIdFor = (name: string) => cropAliases[normalize(name)] || null;
 
+const locationCoordinates: Record<string, { lat: number; lng: number }> = {
+  morogoro: { lat: -6.8278, lng: 37.6591 },
+  kilosa: { lat: -6.8333, lng: 36.9833 },
+  ifakara: { lat: -8.1333, lng: 36.6833 },
+  gairo: { lat: -6.1427, lng: 36.8694 },
+  mawenzi: { lat: -6.817, lng: 37.668 },
+  ruvuma: { lat: -10.6833, lng: 35.65 },
+  songea: { lat: -10.6833, lng: 35.65 },
+  mbinga: { lat: -10.9333, lng: 35.0167 },
+  iringa: { lat: -7.7667, lng: 35.7 },
+  makambako: { lat: -8.85, lng: 34.8333 },
+  ilula: { lat: -7.676, lng: 36 },
+  dodoma: { lat: -6.163, lng: 35.751 },
+  kibaigwa: { lat: -6.175, lng: 36.2 },
+  'kibaigwa international grain market': { lat: -6.175, lng: 36.2 },
+  'dar es salaam': { lat: -6.7924, lng: 39.2083 },
+  tandale: { lat: -6.78, lng: 39.224 },
+  buguruni: { lat: -6.846, lng: 39.245 },
+  kagera: { lat: -1.329, lng: 31.812 },
+  bukoba: { lat: -1.329, lng: 31.812 },
+  karagwe: { lat: -1.851, lng: 31.133 },
+  mbeya: { lat: -8.9094, lng: 33.4608 },
+  mbarali: { lat: -8.45, lng: 34.8 },
+  mwanza: { lat: -2.5164, lng: 32.9175 },
+  igoma: { lat: -2.55, lng: 32.93 },
+  mwaloni: { lat: -2.516, lng: 32.91 },
+  arusha: { lat: -3.3869, lng: 36.683 },
+  songwe: { lat: -9.108, lng: 32.934 },
+  vwawa: { lat: -9.108, lng: 32.934 },
+  tunduma: { lat: -9.302, lng: 32.769 },
+};
+
 const coordinatesFor = (market: MarketPriceEntry) => {
-  const lat = Number(market.lat ?? market.latitude);
-  const lng = Number(market.lng ?? market.lon ?? market.longitude);
-  return Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0)
-    ? { lat, lng }
-    : null;
+  const rawLat = market.lat ?? market.latitude;
+  const rawLng = market.lng ?? market.lon ?? market.longitude;
+  if (rawLat != null && rawLng != null) {
+    const lat = Number(rawLat);
+    const lng = Number(rawLng);
+    if (Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0)) {
+      return { lat, lng };
+    }
+  }
+
+  for (const place of [market.market, market.district || '', market.region]) {
+    const coordinates = locationCoordinates[normalize(place)];
+    if (coordinates) return coordinates;
+  }
+
+  return null;
 };
 
 const corridorDistances: Record<string, number> = {
@@ -114,6 +159,10 @@ function fallbackCorridorDistance(source: MarketPriceEntry, destination: MarketP
     && regionNames.includes('dar es salaam');
   if (kibaigwaToDar) return 410;
 
+  const songeaToDar = placeNames.some((name) => name.includes('songea'))
+    && regionNames.includes('dar es salaam');
+  if (songeaToDar) return 940;
+
   return 500;
 }
 
@@ -138,7 +187,9 @@ function entriesByCrop(markets: MarketPriceEntry[]) {
 
   markets.forEach((market) => {
     if (market.active === false || market.is_active === false) return;
-    if (market.isLive !== true) return;
+    const hasBaselinePrice = Object.values(market.priceSources || {})
+      .includes('regional-baseline-estimate');
+    if (market.isLive !== true && !hasBaselinePrice) return;
     const cropNames: Array<[string, number | undefined]> = market.crop_name || market.crop
       ? [[market.crop_name || market.crop || '', market.price_per_kg]]
       : Object.entries(market.prices || {});
@@ -146,7 +197,8 @@ function entriesByCrop(markets: MarketPriceEntry[]) {
     cropNames.forEach(([cropName, rawPrice]) => {
       const cropId = cropIdFor(cropName);
       const pricePerKg = Number(rawPrice);
-      if (market.livePrices?.[cropId || ''] !== true) return;
+      const cropSource = market.priceSources?.[cropId || ''];
+      if (market.livePrices?.[cropId || ''] !== true && cropSource !== 'regional-baseline-estimate') return;
       if (!cropId || !Number.isFinite(pricePerKg) || pricePerKg <= 0) return;
       const entries = grouped.get(cropId) || [];
       entries.push({ market, pricePerKg });

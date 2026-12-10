@@ -18,6 +18,7 @@ type SupabasePriceRow = {
   longitude?: number | string | null;
   supply?: string | null;
   supply_status?: string | null;
+  source?: string | null;
   is_active?: boolean | null;
   isLive?: boolean;
   price_date?: string | null;
@@ -37,12 +38,13 @@ export type LiveMarket = {
   priceDates: Record<string, string | null>;
   trends: Record<string, number[]>;
   livePrices: Record<string, boolean>;
-  isLive: true;
+  priceSources: Record<string, string>;
+  isLive: boolean;
 };
 
 export type MarketPriceResult = {
   markets: LiveMarket[];
-  source: 'live' | 'stale' | 'error';
+  source: 'live' | 'stale' | 'baseline' | 'error';
   updatedAt: string | null;
   warning?: string;
 };
@@ -72,6 +74,19 @@ function rowDate(row: SupabasePriceRow) {
   return row.updated_at || row.price_date || null;
 }
 
+function observationDate(row: SupabasePriceRow) {
+  return row.price_date || row.updated_at || null;
+}
+
+function isBaselineRow(row: SupabasePriceRow) {
+  return row.source === 'regional-baseline-estimate';
+}
+
+function resultSource(rows: SupabasePriceRow[], timestamp: string | null): MarketPriceResult['source'] {
+  if (rows.some((row) => row.is_active !== false && isBaselineRow(row))) return 'baseline';
+  return isStale(timestamp) ? 'stale' : 'live';
+}
+
 function mapMarketRows(rows: SupabasePriceRow[]): LiveMarket[] {
   const grouped = new Map<string, LiveMarket>();
   const latestRows = new Map<string, SupabasePriceRow[]>();
@@ -98,7 +113,8 @@ function mapMarketRows(rows: SupabasePriceRow[]): LiveMarket[] {
       priceDates: {},
       trends: {},
       livePrices: {},
-      isLive: true,
+      priceSources: {},
+      isLive: false,
     };
 
     const seriesKey = `${marketId}:${cropKey}`;
@@ -111,8 +127,8 @@ function mapMarketRows(rows: SupabasePriceRow[]): LiveMarket[] {
     const marketId = seriesKey.slice(0, separator);
     const cropKey = seriesKey.slice(separator + 1);
     const ordered = series.sort((left, right) => {
-      const leftDate = rowDate(left) || '';
-      const rightDate = rowDate(right) || '';
+      const leftDate = observationDate(left) || '';
+      const rightDate = observationDate(right) || '';
       return leftDate.localeCompare(rightDate);
     });
     const current = ordered.at(-1);
@@ -126,10 +142,11 @@ function mapMarketRows(rows: SupabasePriceRow[]): LiveMarket[] {
     market.priceChanges[cropKey] = previous
       ? ((price - Number(previous.price_per_kg ?? previous.price)) / Number(previous.price_per_kg ?? previous.price)) * 100
       : null;
-    market.priceDates[cropKey] = rowDate(current);
+    market.priceDates[cropKey] = observationDate(current);
     market.trends[cropKey] = ordered.slice(-14).map((row) => Number(row.price_per_kg ?? row.price));
-    market.livePrices[cropKey] = true;
-    market.isLive = true;
+    market.livePrices[cropKey] = !isBaselineRow(current);
+    market.priceSources[cropKey] = current.source || '';
+    market.isLive ||= !isBaselineRow(current);
   });
 
   return [...grouped.values()];
@@ -156,11 +173,22 @@ function isStale(timestamp: string | null) {
   return !timestamp || Date.now() - Date.parse(timestamp) > STALE_AFTER_MS;
 }
 
-async function triggerExternalSync() {
-  const response = await api.post('/market-prices/sync');
-  if (response.data?.success === false) {
-    throw new Error(response.data.message || 'External market-price sync failed.');
+let syncInFlight: Promise<void> | null = null;
+
+function triggerExternalSync(): Promise<void> {
+  if (!syncInFlight) {
+    syncInFlight = api.post('/market-prices/sync')
+      .then((response) => {
+        if (response.data?.success === false) {
+          throw new Error(response.data.message || 'External market-price sync failed.');
+        }
+      })
+      .finally(() => {
+        syncInFlight = null;
+      });
   }
+
+  return syncInFlight;
 }
 
 export async function fetchMarketPrices(): Promise<MarketPriceResult> {
@@ -180,15 +208,23 @@ export async function fetchMarketPrices(): Promise<MarketPriceResult> {
       const refreshedRows = await fetchRows();
       const updatedAt = newestTimestamp(refreshedRows);
       const markets = mapMarketRows(refreshedRows);
-      if (refreshedRows.length && !isStale(updatedAt)) {
-        return { markets, source: 'live', updatedAt };
+      const source = resultSource(refreshedRows, updatedAt);
+      if (refreshedRows.length && source !== 'stale') {
+        return {
+          markets,
+          source,
+          updatedAt,
+          warning: source === 'baseline' ? 'Bei hizi ni makadirio ya msingi; thibitisha bei halisi sokoni.' : undefined,
+        };
       }
       if (markets.length) {
         return {
           markets,
-          source: 'stale',
+          source,
           updatedAt,
-          warning: syncWarning || 'Prices in Supabase are older than 24 hours.',
+          warning: source === 'baseline'
+            ? 'Bei hizi ni makadirio ya msingi; thibitisha bei halisi sokoni.'
+            : syncWarning || 'Prices in Supabase are older than 24 hours.',
         };
       }
       throw new Error(syncWarning || 'No market prices are available in Supabase after sync.');
@@ -196,7 +232,13 @@ export async function fetchMarketPrices(): Promise<MarketPriceResult> {
 
     const markets = mapMarketRows(firstRows);
     if (!markets.length) throw new Error('Supabase market_prices contains no active supported market price rows.');
-    return { markets, source: 'live', updatedAt: firstUpdatedAt };
+    const source = resultSource(firstRows, firstUpdatedAt);
+    return {
+      markets,
+      source,
+      updatedAt: firstUpdatedAt,
+      warning: source === 'baseline' ? 'Bei hizi ni makadirio ya msingi; thibitisha bei halisi sokoni.' : undefined,
+    };
   } catch (error) {
     console.error('Unable to load market prices from Supabase.', error);
     return {
