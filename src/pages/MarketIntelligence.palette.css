@@ -47,6 +47,154 @@
   color: #15803d;
 }
 
+.market-page .market-sync-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  border: 1px solid #d1fae5;
+  border-radius: 8px;
+  color: #047857;
+  background: #f0fdf4;
+  white-space: nowrap;
+}
+
+.market-page .market-sync-status.cached {
+  border-color: #e2e8f0;
+  color: #475569;
+  background: #f8fafc;
+}
+
+.market-page .market-sync-status.stale,
+.market-page .market-sync-status.error {
+  border-color: #fde68a;
+  color: #92400e;
+  background: #fffbeb;
+}
+
+.market-page .market-sync-status.loading {
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+  background: #eff6ff;
+}
+
+.market-page .market-sync-status > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.market-page .market-sync-status strong {
+  font-size: 9px;
+}
+
+.market-page .market-sync-status small {
+  color: #64748b;
+  font-size: 7px;
+}
+
+.market-page .market-sync-status button {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  color: #15803d;
+  background: transparent;
+  cursor: pointer;
+}
+
+.market-page .market-sync-status button:hover {
+  background: #dcfce7;
+}
+
+.market-page .market-sync-status button:disabled {
+  cursor: wait;
+}
+
+.market-page .market-sync-status button:focus-visible {
+  outline: 2px solid #10b981;
+  outline-offset: 2px;
+}
+
+.market-page .market-data-state {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(1160px, calc(100% - 64px));
+  margin: 18px auto;
+  padding: 14px 16px;
+  border: 1px solid #bfdbfe;
+  border-radius: 9px;
+  color: #1d4ed8;
+  background: #eff6ff;
+}
+
+.market-page .market-data-state.error {
+  border-color: #fecaca;
+  color: #b91c1c;
+  background: #fef2f2;
+}
+
+.market-page .market-data-state.stale {
+  border-color: #fde68a;
+  color: #92400e;
+  background: #fffbeb;
+}
+
+.market-page .market-data-state > div {
+  flex: 1;
+}
+
+.market-page .market-data-state strong,
+.market-page .market-data-state span {
+  display: block;
+}
+
+.market-page .market-data-state strong {
+  margin-bottom: 3px;
+  color: #0f172a;
+  font-size: 11px;
+}
+
+.market-page .market-data-state span {
+  color: #475569;
+  font-size: 9px;
+}
+
+.market-page .market-data-state .market-action {
+  flex: 0 0 auto;
+  padding: 9px 11px;
+}
+
+.market-page .market-sparkline-empty {
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.market-page .hero-live-market-list {
+  margin-top: 20px;
+}
+
+.market-page .hero-live-market-list .hero-visual-market-row:first-child {
+  margin-top: 0;
+}
+
+.market-page .hero-live-market-list .hero-visual-market-row {
+  margin-top: 0;
+  padding: 10px 0;
+}
+
+.market-page .market-sync-status .is-refreshing {
+  animation: market-price-refresh .8s linear infinite;
+}
+
+@keyframes market-price-refresh {
+  to { transform: rotate(360deg); }
+}
+
 .market-page .market-ticker {
   color: #334155;
   background: #f8fafc;
@@ -275,6 +423,103 @@
 
 .market-page .opportunity-bottom > div strong {
   color: #10b981;
+}
+
+.market-page .opportunity-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 7px;
+  border-radius: 5px;
+  color: #047857;
+  background: #d1fae5;
+  font-size: 8px;
+  font-weight: 800;
+}
+
+.market-page .opportunity-metrics {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.market-page .opportunity-metrics .opportunity-roi {
+  color: #047857;
+  background: #ecfdf5;
+}
+
+.market-page .opportunity-supply {
+  color: #92400e;
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.market-page .opportunity-distance {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 11px;
+  padding-top: 10px;
+  border-top: 1px solid #e2e8f0;
+  color: #64748b;
+  font-size: 9px;
+}
+
+.market-page .opportunity-distance svg {
+  color: #f59e0b;
+}
+
+.market-page .opportunity-distance strong {
+  color: #334155;
+}
+
+.market-page .opportunity-profit-details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 11px 0;
+  border-top: 1px solid #e2e8f0;
+}
+
+.market-page .opportunity-profit-details small,
+.market-page .opportunity-profit-details strong {
+  display: block;
+}
+
+.market-page .opportunity-profit-details small {
+  margin-bottom: 5px;
+  color: #64748b;
+  font-size: 8px;
+}
+
+.market-page .opportunity-profit-details strong {
+  color: #10b981;
+  font: 800 15px var(--serif);
+}
+
+.market-page .opportunity-confidence {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #64748b;
+  font-size: 8px;
+}
+
+.market-page .opportunity-confidence svg,
+.market-page .opportunity-confidence strong {
+  color: #15803d;
+}
+
+.market-page .opportunity-empty {
+  padding: 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  color: #475569;
+  background: #ffffff;
+  font-size: 12px;
+  text-align: center;
 }
 
 .market-page .opportunity-action {
@@ -620,5 +865,35 @@
   .market-page {
     color: #0f172a;
     background: #ffffff;
+  }
+}
+
+@media (max-width: 700px) {
+  .market-page .market-data-state {
+    width: calc(100% - 36px);
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .market-page .market-data-state > div {
+    min-width: calc(100% - 42px);
+  }
+
+  .market-page .market-data-state .market-action {
+    margin-left: 30px;
+  }
+
+  .market-page .market-sync-status {
+    margin-left: auto;
+    padding: 5px 6px;
+    gap: 5px;
+  }
+
+  .market-page .market-sync-status strong {
+    font-size: 8px;
+  }
+
+  .market-page .market-sync-status small {
+    font-size: 6px;
   }
 }

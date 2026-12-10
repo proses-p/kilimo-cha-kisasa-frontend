@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowDownToLine, ArrowRightLeft, BadgeCheck, CircleHelp, Fuel, Scale, Truck } from 'lucide-react';
-import { calculateTrade, CROPS, formatTZS, MARKETS, marketLabel, VEHICLES } from './tanzaniaMarketData';
+import { calculateTrade, CROPS, formatTZS, marketLabel, VEHICLES } from './tanzaniaMarketData';
 
 const suggestedVehicle = (tons) => tons <= 3.5 ? VEHICLES[0] : tons <= 10 ? VEHICLES[1] : VEHICLES[2];
 
@@ -28,23 +28,31 @@ function AnimatedAmount({ value }) {
   return formatTZS(displayValue);
 }
 
-export default function TransportProfitCalculator({ crop, onCropChange, sourceId, onSourceChange, destinationId, onDestinationChange, tons, onTonsChange, vehicleId, onVehicleChange }) {
-  const source = MARKETS.find((item) => item.id === sourceId) || MARKETS[0];
-  const destination = MARKETS.find((item) => item.id === destinationId) || MARKETS[1];
+export default function TransportProfitCalculator({ crop, onCropChange, sourceId, onSourceChange, destinationId, onDestinationChange, tons, onTonsChange, vehicleId, onVehicleChange, markets }) {
+  const activeMarkets = markets.filter((market) => Number(market.prices[crop]) > 0);
+  const source = activeMarkets.find((item) => item.id === sourceId) || activeMarkets[0];
+  const destination = activeMarkets.find((item) => item.id === destinationId) || activeMarkets.find((item) => item.id !== source?.id);
   const vehicle = VEHICLES.find((item) => item.id === vehicleId) || suggestedVehicle(tons);
-  const trade = useMemo(() => calculateTrade(source, destination, crop, tons, vehicle), [source, destination, crop, tons, vehicle]);
+  const trade = source && destination ? calculateTrade(source, destination, crop, tons, vehicle) : null;
   const cropLabel = CROPS.find((item) => item.id === crop)?.label;
-  const breakdownTotal = trade.totalCost + Math.max(trade.profit, 0);
+  const breakdownTotal = trade ? trade.totalCost + Math.max(trade.profit, 0) : 0;
 
   const swapMarkets = () => {
-    onSourceChange(destinationId);
-    onDestinationChange(sourceId);
+    onSourceChange(destination.id);
+    onDestinationChange(source.id);
   };
   const setTonnage = (value) => {
     const nextTons = Math.min(30, Math.max(1, Number(value) || 1));
     onTonsChange(nextTons);
     onVehicleChange(suggestedVehicle(nextTons).id);
   };
+
+  if (!source || !destination || !trade) {
+    return <section className="calculator-section market-shell" id="kikokotoo">
+      <div className="market-section-heading"><div><p className="market-eyebrow"><Scale size={14} /> Kikokotoo cha faida na usafirishaji</p><h2>Fanya hesabu.<br /><em>Safiri kwa uhakika.</em></h2></div></div>
+      <div className="opportunity-empty">Kikokotoo kitapatikana baada ya bei za masoko mawili kupakiwa kutoka Supabase.</div>
+    </section>;
+  }
 
   return <section className="calculator-section market-shell" id="kikokotoo">
     <div className="market-section-heading"><div><p className="market-eyebrow"><Scale size={14} /> Kikokotoo cha faida na usafirishaji</p><h2>Fanya hesabu.<br /><em>Safiri kwa uhakika.</em></h2></div><p className="market-heading-note">Panga mzigo, chagua soko na uone makadirio ya gharama kabla hujatoa mtaji.</p></div>
@@ -53,9 +61,9 @@ export default function TransportProfitCalculator({ crop, onCropChange, sourceId
         <div className="calculator-step-heading"><span>01</span><div><h3>Chagua zao na njia</h3><p>Crop &amp; trade route</p></div></div>
         <label className="calculator-field"><span>Zao · Crop</span><select value={crop} onChange={(event) => onCropChange(event.target.value)}>{CROPS.map((item) => <option value={item.id} key={item.id}>{item.label} · {item.english}</option>)}</select></label>
         <div className="route-selectors">
-          <label className="calculator-field"><span>Unanunua · Source market</span><select value={sourceId} onChange={(event) => onSourceChange(event.target.value)}>{MARKETS.map((item) => <option value={item.id} key={item.id} disabled={item.id === destinationId}>{marketLabel(item)}</option>)}</select></label>
+          <label className="calculator-field"><span>Unanunua · Source market</span><select value={source?.id || ''} onChange={(event) => onSourceChange(event.target.value)}>{activeMarkets.map((item) => <option value={item.id} key={item.id} disabled={item.id === destination?.id}>{marketLabel(item)}</option>)}</select></label>
           <button type="button" className="route-swap" onClick={swapMarkets} aria-label="Badilisha masoko"><ArrowRightLeft size={17} /></button>
-          <label className="calculator-field"><span>Unauza · Destination market</span><select value={destinationId} onChange={(event) => onDestinationChange(event.target.value)}>{MARKETS.map((item) => <option value={item.id} key={item.id} disabled={item.id === sourceId}>{marketLabel(item)}</option>)}</select></label>
+          <label className="calculator-field"><span>Unauza · Destination market</span><select value={destination?.id || ''} onChange={(event) => onDestinationChange(event.target.value)}>{activeMarkets.map((item) => <option value={item.id} key={item.id} disabled={item.id === source?.id}>{marketLabel(item)}</option>)}</select></label>
         </div>
         <div className="calculator-step-heading volume-heading"><span>02</span><div><h3>Panga shehena</h3><p>Cargo volume &amp; transport</p></div></div>
         <div className="volume-control"><div className="volume-label"><label htmlFor="volume-slider">Kiasi · Tani</label><label className="volume-number"><input id="volume-number" type="number" min="1" max="30" value={tons} onChange={(event) => setTonnage(event.target.value)} aria-label="Kiasi cha tani" /><span>Tani</span></label></div><input id="volume-slider" type="range" min="1" max="30" step="1" value={tons} onChange={(event) => setTonnage(event.target.value)} aria-label="Chagua kiasi cha tani" /><div className="volume-scale"><span>1 tani</span><span>30 tani</span></div><div className="bag-equivalent"><ArrowDownToLine size={15} /> Mzigo wako ni sawa na <strong>{trade.bags} magunia</strong> ya 100kg</div></div>

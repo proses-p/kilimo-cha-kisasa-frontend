@@ -1,36 +1,50 @@
 import { useMemo } from 'react';
 import { Activity, CloudRain, Lightbulb, TrendingUp } from 'lucide-react';
-import { CROPS, MARKETS, marketPrice } from './tanzaniaMarketData';
+import { CROPS, marketPrice } from './tanzaniaMarketData';
 
 const chartPoint = (value, index, min, max) => `${28 + (index / 27) * 650},${160 - ((value - min) / (max - min || 1)) * 125}`;
 
-export default function PriceForecastChart({ crop, destinationId }) {
-  const destination = MARKETS.find((item) => item.id === destinationId) || MARKETS[0];
+export default function PriceForecastChart({ crop, destinationId, markets }) {
+  const destination = markets.find((item) => item.id === destinationId) || markets[0];
   const cropLabel = CROPS.find((item) => item.id === crop)?.label;
-  const { points, historicalLine, projectionLine, area, minimum, maximum, uplift } = useMemo(() => {
-    const currentPrice = marketPrice(destination, crop);
-    const upliftValue = destination.supply === 'Uhaba' ? 0.12 : destination.supply === 'Msimu wa Mavuno' ? 0.04 : 0.08;
-    const values = Array.from({ length: 28 }, (_, index) => {
-      const trend = index < 14
-        ? -0.035 + (index / 13) * 0.035
-        : (index - 13) / 14 * upliftValue;
-      return Math.round(currentPrice * (1 + trend + Math.sin(index * 1.17) * 0.009));
+  const { historicalLine, projectionLine, area, minimum, maximum, uplift } = useMemo(() => {
+    const currentPrice = destination ? marketPrice(destination, crop) : 0;
+    const upliftValue = !destination ? 0 : destination.supply === 'Uhaba' ? 0.12 : destination.supply === 'Msimu wa Mavuno' ? 0.04 : 0.08;
+    const history = destination?.trends?.[crop] || [];
+    const projection = Array.from({ length: 15 }, (_, index) => {
+      const trend = index / 14 * upliftValue;
+      return Math.round(currentPrice * (1 + trend));
     });
-    const low = Math.min(...values) * 0.96;
-    const high = Math.max(...values) * 1.04;
-    const coords = values.map((value, index) => chartPoint(value, index, low, high));
-    const historyCoords = coords.slice(0, 14);
-    const futureCoords = coords.slice(13);
+    const allValues = [...history, ...projection];
+    const low = Math.min(...allValues) * 0.96;
+    const high = Math.max(...allValues) * 1.04;
+    const historyCoords = history.map((value, index) => {
+      const timelineIndex = history.length > 1 ? (index / (history.length - 1)) * 13 : 13;
+      return chartPoint(value, timelineIndex, low, high);
+    });
+    const futureCoords = projection.map((value, index) => chartPoint(value, index + 13, low, high));
+    const historyLine = historyCoords.join(' ');
+    const projectionLine = futureCoords.join(' ');
+    const area = historyCoords.length
+      ? `${historyCoords.join(' ')} ${futureCoords.slice(1).join(' ')} 678,160 28,160`
+      : '';
     return {
-      historical: values.slice(0, 14), projected: values.slice(14), points: values,
-      historicalLine: historyCoords.join(' '),
-      projectionLine: futureCoords.join(' '),
-      area: `${historyCoords[0]} ${historyCoords.slice(1).join(' ')} ${coords[27]} 678,160 28,160`,
-      minimum: Math.floor(low / 100) * 100, maximum: Math.ceil(high / 100) * 100, uplift: upliftValue,
+      historicalLine: historyLine,
+      projectionLine,
+      area,
+      minimum: Math.floor(low / 100) * 100,
+      maximum: Math.ceil(high / 100) * 100,
+      uplift: upliftValue,
     };
   }, [crop, destination]);
-  const currentPrice = points[13];
-  const forecastPrice = points[27];
+  const currentPrice = destination ? marketPrice(destination, crop) : 0;
+  const forecastPrice = Math.round(currentPrice * (1 + uplift));
+  if (!destination) {
+    return <section className="forecast-section market-shell" id="utabiri">
+      <div className="market-section-heading"><div><p className="market-eyebrow"><Activity size={14} /> Utabiri wa bei · Siku 30</p><h2>Jiandae mapema.<br /><em>Soma mwelekeo wa soko.</em></h2></div></div>
+      <div className="opportunity-empty">Utabiri utaonekana baada ya bei za masoko kupakiwa kutoka Supabase.</div>
+    </section>;
+  }
   const insight = destination.supply === 'Uhaba'
     ? `Ugavi wa ${cropLabel?.toLowerCase()} ni mdogo ${destination.region}; mahitaji ya masoko ya mijini yanaweza kuongeza bei kwa takriban ${(uplift * 100).toFixed(0)}% ndani ya wiki mbili.`
     : destination.supply === 'Msimu wa Mavuno'
@@ -49,7 +63,7 @@ export default function PriceForecastChart({ crop, destinationId }) {
           <polygon points={area} className="chart-area" />
           <polyline points={historicalLine} className="chart-history-line" />
           <polyline points={projectionLine} className="chart-projection-line" />
-          <line x1={points.length > 13 ? 28 + (13 / 27) * 650 : 0} x2={28 + (13 / 27) * 650} y1="25" y2="160" className="chart-now-marker" />
+          <line x1={28 + (13 / 27) * 650} x2={28 + (13 / 27) * 650} y1="25" y2="160" className="chart-now-marker" />
           <text x="28" y="185" className="chart-date-label">Siku -14</text><text x="320" y="185" className="chart-date-label">Leo</text><text x="628" y="185" className="chart-date-label">Siku +14</text>
         </svg></div>
         <div className="forecast-values"><div><span>Bei ya sasa · kwa kg</span><strong>{new Intl.NumberFormat('en-TZ').format(currentPrice)} TZS</strong></div><TrendingUp size={18} /><div><span>Makadirio · siku 14</span><strong>{new Intl.NumberFormat('en-TZ').format(forecastPrice)} TZS <small>(+{(uplift * 100).toFixed(0)}%)</small></strong></div></div>

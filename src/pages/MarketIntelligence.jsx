@@ -1,34 +1,90 @@
-import { useState } from 'react';
-import { ArrowDown, ArrowRight, ArrowUpRight, BarChart3, Leaf, MapPin, Menu, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { ArrowDown, ArrowRight, BarChart3, CheckCircle2, Database, Leaf, LoaderCircle, MapPin, Menu, RefreshCw, ShieldCheck, WifiOff, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import MarketTicker from './market/MarketTicker';
 import ArbitrageOpportunities from './market/ArbitrageOpportunities';
 import RegionPriceExplorer from './market/RegionPriceExplorer';
 import TransportProfitCalculator from './market/TransportProfitCalculator';
 import PriceForecastChart from './market/PriceForecastChart';
+import { fetchMarketPrices } from '../services/marketPriceService';
+import { formatTZS, marketPrice } from './market/tanzaniaMarketData';
 import './MarketIntelligence.css';
 import './MarketIntelligence.palette.css';
 
 export default function MarketIntelligence() {
+  const [marketData, setMarketData] = useState({ markets: [], source: 'loading', updatedAt: null, warning: '' });
+  const [refreshing, setRefreshing] = useState(false);
   const [crop, setCrop] = useState('maize');
-  const [sourceId, setSourceId] = useState('kilosa');
-  const [destinationId, setDestinationId] = useState('bukoba');
+  const [sourceId, setSourceId] = useState('');
+  const [destinationId, setDestinationId] = useState('');
   const [tons, setTons] = useState(5);
   const [vehicleId, setVehicleId] = useState('fuso');
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const calculateOpportunity = (source, destination) => {
+  const refreshMarketPrices = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      setMarketData(await fetchMarketPrices());
+    } finally {
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetchMarketPrices().then((result) => {
+      if (!active) return;
+      setMarketData(result);
+      if (result.markets.length) {
+        const cropMarkets = result.markets.filter((market) => Number(market.prices.maize) > 0);
+        const source = cropMarkets[0] || result.markets[0];
+        setSourceId((current) => result.markets.some((market) => market.id === current) ? current : source.id);
+        setDestinationId((current) => result.markets.some((market) => market.id === current && market.id !== source.id)
+          ? current
+          : cropMarkets.find((market) => market.id !== source.id)?.id || '');
+      }
+    });
+    return () => { active = false; };
+  }, []);
+
+  const changeCrop = (nextCrop) => {
+    setCrop(nextCrop);
+    const cropMarkets = marketData.markets.filter((market) => Number(market.prices[nextCrop]) > 0);
+    if (cropMarkets.length) {
+      const source = cropMarkets[0];
+      setSourceId((current) => cropMarkets.some((market) => market.id === current) ? current : source.id);
+      setDestinationId((current) => cropMarkets.some((market) => market.id === current && market.id !== source.id)
+        ? current
+        : cropMarkets.find((market) => market.id !== source.id)?.id || '');
+    }
+  };
+
+  const calculateOpportunity = (selectedCrop, source, destination) => {
+    setCrop(selectedCrop);
     setSourceId(source);
     setDestinationId(destination);
     setTons(10);
     setVehicleId('fuso');
     document.getElementById('kikokotoo')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+  const updatedLabel = marketData.updatedAt
+    ? new Date(marketData.updatedAt).toLocaleString('sw-TZ', { dateStyle: 'medium', timeStyle: 'short' })
+    : 'Sasisho halijapatikana';
+  const featuredMarkets = marketData.markets
+    .filter((market) => market.prices.maize !== undefined)
+    .slice(0, 3);
 
   return <main className="market-page">
     <header className="market-header">
       <div className="market-header-inner">
         <Link to="/" className="market-brand"><span className="market-brand-icon"><Leaf size={17} /></span><span>Kilimo<span>Cha Kisasa</span></span></Link>
+        <div className={`market-sync-status ${marketData.source}`} title={marketData.warning || `Sasisho la mwisho: ${updatedLabel}`} role="status">
+          {marketData.source === 'loading' ? <LoaderCircle size={13} className="is-refreshing" /> : marketData.source === 'error' ? <WifiOff size={13} /> : marketData.source === 'live' ? <Database size={13} /> : <CheckCircle2 size={13} />}
+          <span><strong>{marketData.source === 'loading' ? 'Inapakia Supabase' : marketData.source === 'error' ? 'Bei hazipatikani' : marketData.source === 'live' ? 'Live (from Supabase)' : 'Stale (Supabase)'}</strong><small>{updatedLabel}</small></span>
+          <button type="button" onClick={refreshMarketPrices} disabled={refreshing} aria-label="Onyesha upya bei za soko" title="Onyesha upya bei">
+            <RefreshCw size={13} className={refreshing ? 'is-refreshing' : ''} />
+          </button>
+        </div>
         <button className="market-menu-toggle" type="button" onClick={() => setMenuOpen(!menuOpen)} aria-label="Fungua menyu">{menuOpen ? <X size={20} /> : <Menu size={20} />}</button>
         <nav className={`market-nav ${menuOpen ? 'is-open' : ''}`} aria-label="Urambazaji wa soko">
           <a href="#fursa" onClick={() => setMenuOpen(false)}>Fursa za leo</a>
@@ -39,7 +95,10 @@ export default function MarketIntelligence() {
         </nav>
       </div>
     </header>
-    <MarketTicker />
+    <MarketTicker markets={marketData.markets} live={marketData.source === 'live'} />
+    {marketData.source === 'loading' && <div className="market-data-state loading" role="status"><LoaderCircle size={19} className="is-refreshing" /><div><strong>Inapakia bei za soko</strong><span>Inaangalia Supabase na kusasisha taarifa zilizopitwa na wakati.</span></div></div>}
+    {marketData.source === 'error' && <div className="market-data-state error" role="alert"><WifiOff size={19} /><div><strong>Bei za soko hazipatikani</strong><span>{marketData.warning || 'Hakikisha muunganisho wa Supabase na huduma ya usawazishaji.'}</span></div><button type="button" className="market-action" onClick={refreshMarketPrices} disabled={refreshing}><RefreshCw size={14} className={refreshing ? 'is-refreshing' : ''} /> Jaribu tena</button></div>}
+    {marketData.source === 'stale' && <div className="market-data-state stale" role="status"><Database size={17} /><div><strong>Bei zilizohifadhiwa Supabase zimepitwa na wakati</strong><span>{marketData.warning || 'Usawazishaji haukufanikiwa.'} · Sasisho la mwisho: {updatedLabel}</span></div><button type="button" className="market-action" onClick={refreshMarketPrices} disabled={refreshing}><RefreshCw size={14} className={refreshing ? 'is-refreshing' : ''} /> Jaribu tena</button></div>}
     <section className="market-hero">
       <div className="market-hero-grain" />
       <div className="market-hero-inner market-shell">
@@ -48,27 +107,25 @@ export default function MarketIntelligence() {
           <h1>Nunua kwa akili.<br /><em>Uza kwa faida.</em></h1>
           <p className="market-hero-description">Bei za mazao, fursa za biashara na gharama za usafirishaji—taarifa za kukusaidia kufanya uamuzi unaoeleweka kabla ya kuwekeza.</p>
           <div className="market-hero-actions"><a className="market-action" href="#fursa">Angalia fursa za leo <ArrowRight size={16} /></a><a className="market-text-action" href="#kikokotoo">Kokotoa faida <ArrowDown size={15} /></a></div>
-          <div className="market-hero-trust"><span><ShieldCheck size={15} /> Makadirio wazi</span><span><MapPin size={15} /> Masoko 18 Tanzania</span></div>
+          <div className="market-hero-trust"><span><ShieldCheck size={15} /> Bei kutoka Supabase</span><span><MapPin size={15} /> Masoko {marketData.markets.length} Tanzania</span></div>
         </div>
         <div className="market-hero-visual">
           <div className="hero-visual-glow" />
           <div className="hero-chart-card">
-            <div className="hero-chart-top"><span><i className="live-pulse" /> SOKO LA MAHINDI</span><small>Gunia la 100kg · TZS</small></div>
-            <div className="hero-market-price"><strong>82,000</strong><span>+4.8% <ArrowUpRight size={14} /></span></div>
-            <svg viewBox="0 0 420 150" role="img" aria-label="Mwelekeo wa bei ya mahindi unaopanda"><defs><linearGradient id="hero-chart-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#92bb80" stopOpacity=".33" /><stop offset="100%" stopColor="#92bb80" stopOpacity="0" /></linearGradient></defs><path d="M0 117 C 30 104, 35 108, 57 99 S 88 110, 110 86 S 142 94, 163 75 S 191 87, 213 63 S 249 71, 272 54 S 304 66, 326 40 S 365 49, 388 22 S 408 29, 420 13 L420 150 L0 150Z" fill="url(#hero-chart-fill)" /><path d="M0 117 C 30 104, 35 108, 57 99 S 88 110, 110 86 S 142 94, 163 75 S 191 87, 213 63 S 249 71, 272 54 S 304 66, 326 40 S 365 49, 388 22 S 408 29, 420 13" fill="none" stroke="#88ae75" strokeWidth="3" strokeLinecap="round" /></svg>
-            <div className="hero-chart-labels"><span>Jumatatu</span><span>Jumatano</span><span>Ijumaa</span><span>Leo</span></div>
-            <div className="hero-visual-market-row"><span><i /> Kibaigwa, Dodoma</span><strong>69,000 <small>/ gunia</small></strong></div>
-            <div className="hero-visual-market-row"><span><i /> Songea, Ruvuma</span><strong>62,000 <small>/ gunia</small></strong></div>
+            <div className="hero-chart-top"><span><i className="live-pulse" /> MAHINDI · SUPABASE</span><small>Gunia la 100kg · TZS</small></div>
+            <div className="hero-market-price"><strong>{featuredMarkets[0] ? formatTZS(marketPrice(featuredMarkets[0], 'maize') * 100) : '—'}</strong><span>{featuredMarkets[0]?.market || 'Hakuna bei'}</span></div>
+            <div className="hero-live-market-list">{featuredMarkets.map((market) => <div className="hero-visual-market-row" key={market.id}><span><i /> {market.market}, {market.region}</span><strong>{formatTZS(marketPrice(market, 'maize') * 100)} <small>/ gunia</small></strong></div>)}</div>
           </div>
-          <div className="hero-opportunity-float"><span><Sparkles size={16} /></span><div><small>FURSA INAYOONGOZA</small><strong>+{new Intl.NumberFormat('en-TZ').format(243000)} <i>TZS / tani</i></strong></div><ArrowUpRight size={17} /></div>
         </div>
       </div>
-      <div className="hero-bottom-note market-shell"><span>Bei elekezi za mfano · Sasisho la mwisho: 08 Desemba 2026</span><span>Uza kwa taarifa. Biashara kwa uelewa.</span></div>
+      <div className="hero-bottom-note market-shell"><span>Bei kutoka Supabase · Sasisho la mwisho: {updatedLabel}</span><span>Uza kwa taarifa. Biashara kwa uelewa.</span></div>
     </section>
-    <ArbitrageOpportunities onCalculate={calculateOpportunity} />
-    <RegionPriceExplorer crop={crop} onCropChange={setCrop} />
-    <TransportProfitCalculator crop={crop} onCropChange={setCrop} sourceId={sourceId} onSourceChange={setSourceId} destinationId={destinationId} onDestinationChange={setDestinationId} tons={tons} onTonsChange={setTons} vehicleId={vehicleId} onVehicleChange={setVehicleId} />
-    <PriceForecastChart crop={crop} destinationId={destinationId} />
+    {marketData.markets.length > 0 && <>
+      <ArbitrageOpportunities onCalculate={calculateOpportunity} markets={marketData.markets} />
+      <RegionPriceExplorer crop={crop} onCropChange={changeCrop} markets={marketData.markets} />
+      <TransportProfitCalculator crop={crop} onCropChange={changeCrop} sourceId={sourceId} onSourceChange={setSourceId} destinationId={destinationId} onDestinationChange={setDestinationId} tons={tons} onTonsChange={setTons} vehicleId={vehicleId} onVehicleChange={setVehicleId} markets={marketData.markets} />
+      <PriceForecastChart crop={crop} destinationId={destinationId} markets={marketData.markets} />
+    </>}
     <footer className="market-footer"><div className="market-shell"><Link to="/" className="market-brand"><span className="market-brand-icon"><Leaf size={16} /></span><span>Kilimo<span>Cha Kisasa</span></span></Link><p>Bei zilizoonyeshwa ni makadirio ya mfano kwa madhumuni ya taarifa; hakiki bei na gharama halisi moja kwa moja sokoni kabla ya kufanya biashara.</p><span><BarChart3 size={14} /> Uamuzi bora huanza na taarifa.</span></div></footer>
   </main>;
 }
