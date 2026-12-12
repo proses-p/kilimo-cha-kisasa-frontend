@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDownToLine, ArrowRightLeft, BadgeCheck, CircleHelp, Fuel, Scale, Truck } from 'lucide-react';
-import { calculateTrade, CROPS, formatTZS, marketLabel, VEHICLES } from './tanzaniaMarketData';
+import { calculateTrade, cropsForMarkets, formatTZS, marketLabel, VEHICLES } from './tanzaniaMarketData';
 
 const suggestedVehicle = (tons) => tons <= 3.5 ? VEHICLES[0] : tons <= 10 ? VEHICLES[1] : VEHICLES[2];
 
@@ -34,7 +34,8 @@ export default function TransportProfitCalculator({ crop, onCropChange, sourceId
   const destination = activeMarkets.find((item) => item.id === destinationId) || activeMarkets.find((item) => item.id !== source?.id);
   const vehicle = VEHICLES.find((item) => item.id === vehicleId) || suggestedVehicle(tons);
   const trade = source && destination ? calculateTrade(source, destination, crop, tons, vehicle) : null;
-  const cropLabel = CROPS.find((item) => item.id === crop)?.label;
+  const cropOptions = cropsForMarkets(markets);
+  const cropLabel = cropOptions.find((item) => item.id === crop)?.label;
   const breakdownTotal = trade ? trade.totalCost + Math.max(trade.profit, 0) : 0;
 
   const swapMarkets = () => {
@@ -59,7 +60,7 @@ export default function TransportProfitCalculator({ crop, onCropChange, sourceId
     <div className="calculator-layout">
       <div className="calculator-form">
         <div className="calculator-step-heading"><span>01</span><div><h3>Chagua zao na njia</h3><p>Crop &amp; trade route</p></div></div>
-        <label className="calculator-field"><span>Zao · Crop</span><select value={crop} onChange={(event) => onCropChange(event.target.value)}>{CROPS.map((item) => <option value={item.id} key={item.id}>{item.label} · {item.english}</option>)}</select></label>
+        <label className="calculator-field"><span>Zao · Crop</span><select value={crop} onChange={(event) => onCropChange(event.target.value)}>{cropOptions.map((item) => <option value={item.id} key={item.id}>{item.label} · {item.english}</option>)}</select></label>
         <div className="route-selectors">
           <label className="calculator-field"><span>Unanunua · Source market</span><select value={source?.id || ''} onChange={(event) => onSourceChange(event.target.value)}>{activeMarkets.map((item) => <option value={item.id} key={item.id} disabled={item.id === destination?.id}>{marketLabel(item)}</option>)}</select></label>
           <button type="button" className="route-swap" onClick={swapMarkets} aria-label="Badilisha masoko"><ArrowRightLeft size={17} /></button>

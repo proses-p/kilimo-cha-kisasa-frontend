@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 import { Activity, CloudRain, Lightbulb, TrendingUp } from 'lucide-react';
-import { CROPS, marketPrice } from './tanzaniaMarketData';
+import { cropOption, marketPrice } from './tanzaniaMarketData';
 
 const chartPoint = (value, index, min, max) => `${28 + (index / 27) * 650},${160 - ((value - min) / (max - min || 1)) * 125}`;
 
 export default function PriceForecastChart({ crop, destinationId, markets }) {
   const destination = markets.find((item) => item.id === destinationId) || markets[0];
-  const cropLabel = CROPS.find((item) => item.id === crop)?.label;
+  const cropLabel = cropOption(crop).label;
   const { historicalLine, projectionLine, area, minimum, maximum, uplift } = useMemo(() => {
     const currentPrice = destination ? marketPrice(destination, crop) : 0;
     const upliftValue = !destination ? 0 : destination.supply === 'Uhaba' ? 0.12 : destination.supply === 'Msimu wa Mavuno' ? 0.04 : 0.08;

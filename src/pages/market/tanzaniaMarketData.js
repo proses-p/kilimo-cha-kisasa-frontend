@@ -5,6 +5,19 @@ export const CROPS = [
   { id: 'sunflower', label: 'Alizeti', english: 'Sunflower' },
 ];
 
+export const cropOption = (id) => {
+  const knownCrop = CROPS.find((crop) => crop.id === id);
+  if (knownCrop) return knownCrop;
+  const label = id.split('-').filter(Boolean).map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+  return { id, label, english: label };
+};
+
+export const cropsForMarkets = (markets) => {
+  const cropIds = new Set(CROPS.map((crop) => crop.id));
+  markets.forEach((market) => Object.keys(market.prices || {}).forEach((crop) => cropIds.add(crop)));
+  return [...cropIds].map(cropOption);
+};
+
 export const VEHICLES = [
   { id: 'canter', label: 'Canter 3.5T', capacity: 3.5, rate: 125 },
   { id: 'fuso', label: 'Fuso 7–10T', capacity: 10, rate: 92 },

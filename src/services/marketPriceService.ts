@@ -82,9 +82,20 @@ function isBaselineRow(row: SupabasePriceRow) {
   return row.source === 'regional-baseline-estimate';
 }
 
+function isLiveSource(row: SupabasePriceRow) {
+  return row.source === 'HDX / WFP Tanzania Live';
+}
+
 function resultSource(rows: SupabasePriceRow[], timestamp: string | null): MarketPriceResult['source'] {
   if (rows.some((row) => row.is_active !== false && isBaselineRow(row))) return 'baseline';
-  return isStale(timestamp) ? 'stale' : 'live';
+  return rows.some((row) => row.is_active !== false && isLiveSource(row)) && !isStale(timestamp)
+    ? 'live'
+    : 'stale';
+}
+
+function cropKeyFor(value: string) {
+  const normalized = normalize(value);
+  return cropAliases[normalized] || normalized.replace(/\s+/g, '-');
 }
 
 function mapMarketRows(rows: SupabasePriceRow[]): LiveMarket[] {
@@ -95,7 +106,7 @@ function mapMarketRows(rows: SupabasePriceRow[]): LiveMarket[] {
     if (row.is_active === false) return;
     const region = row.region?.trim() || '';
     const market = (row.market || row.market_name || row.district || '').trim();
-    const cropKey = cropAliases[normalize(row.crop_name || row.crop || '')];
+    const cropKey = cropKeyFor(row.crop_name || row.crop || '');
     const price = Number(row.price_per_kg ?? row.price);
     if (!region || !market || !cropKey || !Number.isFinite(price) || price <= 0) return;
 
@@ -144,9 +155,9 @@ function mapMarketRows(rows: SupabasePriceRow[]): LiveMarket[] {
       : null;
     market.priceDates[cropKey] = observationDate(current);
     market.trends[cropKey] = ordered.slice(-14).map((row) => Number(row.price_per_kg ?? row.price));
-    market.livePrices[cropKey] = !isBaselineRow(current);
+    market.livePrices[cropKey] = isLiveSource(current);
     market.priceSources[cropKey] = current.source || '';
-    market.isLive ||= !isBaselineRow(current);
+    market.isLive ||= isLiveSource(current);
   });
 
   return [...grouped.values()];
@@ -157,9 +168,21 @@ async function fetchRows() {
     throw new Error('Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.');
   }
 
-  const { data, error } = await supabase.from('market_prices').select('*');
-  if (error) throw new Error(`Unable to read Supabase market_prices: ${error.message}`);
-  return (data || []) as SupabasePriceRow[];
+  const pageSize = 1000;
+  const rows: SupabasePriceRow[] = [];
+
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase
+      .from('market_prices')
+      .select('*')
+      .order('id')
+      .range(offset, offset + pageSize - 1);
+    if (error) throw new Error(`Unable to read Supabase market_prices: ${error.message}`);
+
+    const page = (data || []) as SupabasePriceRow[];
+    rows.push(...page);
+    if (page.length < pageSize) return rows;
+  }
 }
 
 function newestTimestamp(rows: SupabasePriceRow[]) {

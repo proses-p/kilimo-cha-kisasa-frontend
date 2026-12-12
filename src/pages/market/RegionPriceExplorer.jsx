@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowDownRight, ArrowDownUp, ArrowUp, ArrowUpRight, SlidersHorizontal } from 'lucide-react';
-import { CROPS, formatTZS, marketPrice, marketTrend } from './tanzaniaMarketData';
+import { cropsForMarkets, formatTZS, marketPrice, marketTrend } from './tanzaniaMarketData';
 
 const supplyStyle = (supply) => supply === 'Uhaba' ? 'scarcity' : supply === 'Msimu wa Mavuno' ? 'harvest' : 'normal';
 
@@ -18,6 +18,7 @@ export default function RegionPriceExplorer({ crop, onCropChange, markets }) {
   const [region, setRegion] = useState('Zote');
   const [market, setMarket] = useState('Zote');
   const [sort, setSort] = useState({ key: 'price', direction: 'asc' });
+  const cropOptions = cropsForMarkets(markets);
   const regions = useMemo(() => ['Zote', ...new Set(markets.map((item) => item.region))], [markets]);
   const regionMarkets = useMemo(() => markets.filter((item) => region === 'Zote' || item.region === region), [markets, region]);
   const filtered = useMemo(() => markets
@@ -34,7 +35,7 @@ export default function RegionPriceExplorer({ crop, onCropChange, markets }) {
   return <section className="explorer-section market-shell" id="masoko">
     <div className="market-section-heading explorer-heading"><div><p className="market-eyebrow"><SlidersHorizontal size={14} /> Mkoa kwa mkoa · Wilaya &amp; masoko</p><h2>Bei sahihi,<br /><em>mahali sahihi.</em></h2></div><p className="market-heading-note">Linganisha bei za masoko ya ndani kabla ya kuamua ununue wapi na uuze wapi.</p></div>
     <div className="market-filter-bar">
-      <label><span>UZAJI · CROP</span><select value={crop} onChange={(event) => onCropChange(event.target.value)}>{CROPS.map((item) => <option value={item.id} key={item.id}>{item.label} · {item.english}</option>)}</select></label>
+      <label><span>UZAJI · CROP</span><select value={crop} onChange={(event) => onCropChange(event.target.value)}>{cropOptions.map((item) => <option value={item.id} key={item.id}>{item.label} · {item.english}</option>)}</select></label>
       <label><span>MKOA · REGION</span><select value={region} onChange={(event) => handleRegion(event.target.value)}>{regions.map((item) => <option key={item}>{item}</option>)}</select></label>
       <label><span>SOKO · MARKET</span><select value={market} onChange={(event) => setMarket(event.target.value)}><option value="Zote">Masoko yote</option>{regionMarkets.map((item) => <option value={item.id} key={item.id}>{item.market}</option>)}</select></label>
       <div className="market-result-count">{filtered.length} masoko <span>yameorodheshwa</span></div>

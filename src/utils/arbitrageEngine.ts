@@ -78,7 +78,10 @@ const normalize = (value: string) => value
   .replace(/[^a-z0-9]+/g, ' ')
   .trim();
 
-const cropIdFor = (name: string) => cropAliases[normalize(name)] || null;
+const cropIdFor = (name: string) => {
+  const normalized = normalize(name);
+  return cropAliases[normalized] || normalized.replace(/\s+/g, '-') || null;
+};
 
 const locationCoordinates: Record<string, { lat: number; lng: number }> = {
   morogoro: { lat: -6.8278, lng: 37.6591 },
@@ -237,7 +240,8 @@ export function calculateArbitrageOpportunities(
 
   cropMarkets.forEach((entries, cropId) => {
     if (requestedCrop && cropId !== requestedCrop) return;
-    const cropName = CROPS.find((crop) => crop.id === cropId)?.label || cropId;
+    const cropName = CROPS.find((crop) => crop.id === cropId)?.label
+      || cropId.split('-').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
 
     entries.forEach((sourceEntry) => {
       if (supplyStatus(sourceEntry.market) === 'uhaba mkubwa') return;
