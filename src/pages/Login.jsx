@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import Toast from '../components/Toast';
 import { Eye, EyeOff } from 'lucide-react';
@@ -13,6 +13,7 @@ export default function Login() {
   const [showSuccessToast, setShowSuccessToast] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -24,7 +25,11 @@ export default function Login() {
       const res = await login(form);
       const role = (res.data.data.user?.role ?? res.data.data.role ?? '').toLowerCase();
       setShowSuccessToast(true);
-      setTimeout(() => navigate(role === 'admin' ? '/admin/dashboard' : '/dashboard'), 3000);
+      const requestedPath = location.state?.from;
+      const returnPath = typeof requestedPath === 'string' && requestedPath.startsWith('/') && !requestedPath.startsWith('//')
+        ? requestedPath
+        : role === 'admin' ? '/admin/dashboard' : '/dashboard';
+      setTimeout(() => navigate(returnPath), 3000);
     } catch (err) {
       setError(err.response?.data?.message || 'Server Error');
     } finally { setLoading(false); }

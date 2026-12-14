@@ -1,10 +1,11 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { useAuth } from './context/useAuth';
 import Login      from './pages/Login';
 import Register   from './pages/Register';
 import Landing  from './pages/Dashboard/Landing';
 import MarketIntelligence from './pages/MarketIntelligence';
+import HarvestMarketplace from './pages/HarvestMarketplace';
 import AIAssistant from './pages/AIAssistant';
 import Weather from './pages/Weather';
 import Farms      from './pages/Farms';
@@ -16,8 +17,11 @@ import AdminRoutes from './admin/routes/AdminRoutes';
     
 const ProtectedRoute = ({ children }) => {
     const { user, loading } = useAuth();
+    const location = useLocation();
     if (loading) return <div style={{ textAlign: 'center', marginTop: '3rem', color: '#166534' }}>🌾 Inapakia...</div>;
-    return user ? children : <Navigate to="/login" />;
+    return user
+        ? children
+        : <Navigate to="/login" state={{ from: `${location.pathname}${location.search}` }} replace />;
 };
 
 const AppContent = () => {
@@ -32,6 +36,7 @@ const AppContent = () => {
                 <Route path="/" element={<Landing />} />
                 <Route path="/soko-na-fursa" element={<MarketIntelligence />} />
                 <Route path="/market-intelligence" element={<MarketIntelligence />} />
+                <Route path="/marketplace" element={<HarvestMarketplace />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
 
@@ -41,6 +46,14 @@ const AppContent = () => {
                     element={
                         <ProtectedRoute>
                             <Dashboard />
+                        </ProtectedRoute>
+                    }
+                />
+                <Route
+                    path="/dashboard/marketplace"
+                    element={
+                        <ProtectedRoute>
+                            <HarvestMarketplace dashboardMode />
                         </ProtectedRoute>
                     }
                 />

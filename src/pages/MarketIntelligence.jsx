@@ -91,6 +91,7 @@ export default function MarketIntelligence() {
           <a href="#masoko" onClick={() => setMenuOpen(false)}>Bei za masoko</a>
           <a href="#kikokotoo" onClick={() => setMenuOpen(false)}>Kikokotoo</a>
           <a href="#utabiri" onClick={() => setMenuOpen(false)}>Utabiri</a>
+          <Link className="market-back-link" to="/marketplace">Soko la Wakulima</Link>
           <Link className="market-back-link" to="/">Kilimo Cha Kisasa <ArrowRight size={14} /></Link>
         </nav>
       </div>

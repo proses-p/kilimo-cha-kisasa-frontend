@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-    Bot, CloudSun, ChevronRight, LayoutDashboard, Leaf, LogOut, Menu,
+    Bot, CloudSun, ChevronRight, LayoutDashboard, Leaf, LogOut, Menu, Store,
     Sparkles, Sprout, Sun, Tractor, UserRound, X
 } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
@@ -10,6 +10,7 @@ import '../pages/Dashboard.css';
 
 const navItems = [
     { label: 'Dashboard', icon: LayoutDashboard, action: 'dashboard' },
+    { label: 'Soko la Wakulima', icon: Store, action: 'marketplace' },
     { label: 'My Farms', icon: Tractor, action: 'farms' },
     { label: 'Crops', icon: Sprout, action: 'crops', soon: true },
     { label: 'Weather', icon: CloudSun, action: 'weather' },
@@ -25,6 +26,7 @@ export default function DashboardLayout({ children, breadcrumb = 'Dashboard', ac
         setSidebarOpen(false);
         if (action === 'farms') navigate('/farms');
         if (action === 'dashboard') navigate('/dashboard');
+        if (action === 'marketplace') navigate('/dashboard/marketplace');
         if (action === 'weather') navigate('/weather');
         if (action === 'assistant') navigate('/ai-assistant');
     };
