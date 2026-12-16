@@ -212,9 +212,7 @@ function FarmMap({ farm, weather, coordinates }) {
         const point = projectCoordinate(latitude, longitude, zoom);
         return `${point.x - centerWorld.x + viewport.width / 2},${point.y - centerWorld.y + viewport.height / 2}`;
     }).join(' ');
-    const weatherKind = weather?.rain > 0 || [51, 53, 55, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99].includes(weather?.weather_code)
-        ? 'rain'
-        : [2, 3, 45, 48].includes(weather?.weather_code) ? 'cloud' : 'sun';
+    const weatherKind = weatherKindFor(weather);
     const squareClipId = `farm-square-${String(farm?.id || 'selected').replace(/[^a-zA-Z0-9_-]/g, '')}`;
     const squarePoints = corners.split(' ');
     const xValues = squarePoints.map(point => Number(point.split(',')[0]));
@@ -303,15 +301,34 @@ function sideLatitudeLongitude(sideMeters, latitude) {
     return sideMeters / (2 * 111320 * Math.max(0.15, Math.cos((latitude * Math.PI) / 180)));
 }
 
+function hasMeasurablePrecipitation(weather) {
+    return Number(weather?.rain ?? 0) > 0
+        || Number(weather?.showers ?? 0) > 0
+        || Number(weather?.precipitation ?? 0) > 0;
+}
+
+function isCloudyWeather(weather) {
+    const cloudyOrNearbyRainCodes = [2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99];
+    return Number(weather?.cloud_cover ?? 0) >= 60 || cloudyOrNearbyRainCodes.includes(Number(weather?.weather_code));
+}
+
+function weatherKindFor(weather) {
+    if (hasMeasurablePrecipitation(weather)) return 'rain';
+    return isCloudyWeather(weather) ? 'cloud' : 'sun';
+}
+
+function weatherLabelFor(weather) {
+    const kind = weatherKindFor(weather);
+    if (kind === 'rain') return 'Mvua inanyesha';
+    if (kind === 'cloud') return 'Mawingu Mazito / Uwezekano wa Mvua';
+    return 'Jua / Anga Safi';
+}
+
 function weatherAdvice(weather) {
-    if (weather.rain > 0 || [61, 63, 65, 80, 81, 82, 95, 96, 99].includes(weather.weather_code)) {
-        return 'Mvua ipo au imetabiriwa: hakikisha mifereji inapitisha maji na epuka kunyunyizia dawa kabla ya mvua.';
-    }
+    if (hasMeasurablePrecipitation(weather)) return 'Mvua inapimika sasa: hakikisha mifereji inapitisha maji na epuka kunyunyizia dawa wakati wa mvua.';
+    if (isCloudyWeather(weather)) return 'Mawingu ni mazito au kuna uwezekano wa mvua: kagua unyevu wa udongo na fuatilia mvua kabla ya kumwagilia.';
     if (weather.temperature_2m >= 32) {
         return 'Joto ni kubwa: mwagilia asubuhi au jioni, hifadhi unyevu kwa matandazo, na chunguza dalili za kunyauka.';
-    }
-    if ([2, 3, 45, 48].includes(weather.weather_code)) {
-        return 'Mawingu yameongezeka: kagua unyevu wa udongo kabla ya kumwagilia na endelea kufuatilia mabadiliko ya mvua.';
     }
     return 'Hali ni tulivu: endelea kukagua shamba na panga umwagiliaji kulingana na unyevu halisi wa udongo.';
 }
@@ -519,8 +536,8 @@ export default function Farms() {
         const params = new URLSearchParams({
             latitude: String(farmCoordinates.latitude),
             longitude: String(farmCoordinates.longitude),
-            current: 'temperature_2m,precipitation,rain,weather_code,wind_speed_10m',
-            timezone: 'auto',
+            current: 'temperature_2m,relative_humidity_2m,precipitation,rain,showers,cloud_cover,weather_code,wind_speed_10m',
+            timezone: 'Africa/Dar_es_Salaam',
         });
         fetch(`https://api.open-meteo.com/v1/forecast?${params}`, { signal: controller.signal })
             .then(response => {
@@ -763,14 +780,15 @@ export default function Farms() {
                                         <div className="farms-weather-main">
                                             <div>
                                                 <div className="farms-weather-temp">
-                                                    {weather.rain > 0 ? <CloudRain size={28} /> : [2, 3, 45, 48].includes(weather.weather_code) ? <Cloud size={28} /> : <Sun size={28} />}
+                                                    {weatherKindFor(weather) === 'rain' ? <CloudRain size={28} /> : weatherKindFor(weather) === 'cloud' ? <Cloud size={28} /> : <Sun size={28} />}
                                                     <strong>{Math.round(weather.temperature_2m)}°</strong>
                                                 </div>
-                                                <p className="farms-weather-desc">{weather.rain > 0 ? 'Mvua inanyesha' : [2, 3, 45, 48].includes(weather.weather_code) ? 'Mawingu / anga hafifu' : 'Anga wazi au jua'}</p>
+                                                <p className="farms-weather-desc">{weatherLabelFor(weather)}</p>
                                                 <p className="farms-weather-time">Sasisho: {weather.time ? new Date(weather.time).toLocaleTimeString('sw-TZ', { hour: '2-digit', minute: '2-digit' }) : 'sasa'}</p>
                                             </div>
                                             <div className="farms-weather-metrics">
-                                                <div className="farms-weather-metric"><span><Droplets size={12} /> Mvua</span><strong>{weather.rain ?? weather.precipitation ?? 0} mm</strong></div>
+                                                <div className="farms-weather-metric"><span><Droplets size={12} /> Precipitation</span><strong>{Number(weather.precipitation ?? 0).toFixed(1)} mm</strong></div>
+                                                <div className="farms-weather-metric"><span><Cloud size={12} /> Cloud cover</span><strong>{Math.round(Number(weather.cloud_cover ?? 0))}%</strong></div>
                                                 <div className="farms-weather-metric"><span><Wind size={12} /> Upepo</span><strong>{Math.round(weather.wind_speed_10m || 0)} km/h</strong></div>
                                             </div>
                                         </div>
