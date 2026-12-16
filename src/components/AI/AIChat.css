@@ -94,6 +94,7 @@
 .ai-chat-page {
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   width: 100%;
   max-width: none;
   height: 100%;
@@ -145,6 +146,7 @@
   min-height: 0;
   position: relative;
   display: flex;
+  overflow: hidden;
 }
 
 .ai-chat-messages {
@@ -202,7 +204,7 @@
 .ai-chat-typing span { width: 6px; height: 6px; border-radius: 50%; background: #86a18c; animation: ai-chat-bounce 900ms infinite alternate; }
 .ai-chat-typing span:nth-child(2) { animation-delay: 150ms; }
 .ai-chat-typing span:nth-child(3) { animation-delay: 300ms; }
-.ai-chat-composer { flex: 0 0 auto; padding: 12px 18px 14px; border-top: 1px solid #e5ebe5; background: #fff; }
+.ai-chat-composer { position: sticky; bottom: 0; flex: 0 0 auto; flex-shrink: 0; margin-top: auto; padding: 12px 18px 14px; border-top: 1px solid #e5ebe5; background: #fff; }
 .ai-chat-preview { display: flex; align-items: center; gap: 10px; max-width: 760px; margin: 0 auto 9px; padding: 7px; border: 1px solid #dce8dd; border-radius: 12px; background: #f7fbf7; }
 .ai-chat-preview > img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; }
 .ai-chat-preview-info { display: grid; min-width: 0; flex: 1; gap: 3px; color: #334238; font-size: 12px; }
