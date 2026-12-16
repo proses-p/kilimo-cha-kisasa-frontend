@@ -37,10 +37,30 @@
   width: 100%;
   max-width: none;
   min-height: 0;
-  flex: 1 1 auto;
+  height: calc(100dvh - 76px);
+  flex: 1 1 0;
   margin: 0;
   overflow: hidden;
   padding: 0;
+  box-sizing: border-box;
+}
+
+@media (min-width: 768px) {
+  .ai-chat-dashboard-shell {
+    height: 100dvh;
+  }
+
+  .ai-chat-dashboard-main {
+    height: 100dvh;
+  }
+
+  .ai-chat-dashboard-main > .dashboard-topbar {
+    flex: 0 0 76px;
+  }
+
+  .ai-chat-dashboard-content {
+    height: calc(100dvh - 76px);
+  }
 }
 
 .ai-chat-trigger:hover {
