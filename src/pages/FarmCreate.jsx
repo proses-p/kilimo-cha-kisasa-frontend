@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, MapPin, Plus } from 'lucide-react';
+import { ArrowLeft, Bug, Camera, Check, Droplets, ImagePlus, LoaderCircle, MapPin, Plus, Sprout } from 'lucide-react';
 import api from '../api/axios';
 import DashboardLayout from '../components/DashboardLayout';
 
@@ -13,15 +13,111 @@ const initialForm = {
     soil_type: '',
 };
 
+async function compressSoilImage(file) {
+    const bitmap = await createImageBitmap(file);
+    try {
+        const scale = Math.min(1, 800 / bitmap.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(bitmap.width * scale);
+        canvas.height = Math.round(bitmap.height * scale);
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('Kivinjari kimeshindwa kuchakata picha.');
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+        const blob = await new Promise((resolve, reject) => {
+            canvas.toBlob(
+                result => result ? resolve(result) : reject(new Error('Kivinjari kimeshindwa kubana picha.')),
+                'image/jpeg',
+                0.75
+            );
+        });
+        return new File([blob], 'soil-sample.jpg', { type: 'image/jpeg', lastModified: Date.now() });
+    } finally {
+        bitmap.close();
+    }
+}
+
+function SoilInsightCard({ insight }) {
+    const crops = Array.isArray(insight.recommended_crops)
+        ? insight.recommended_crops
+        : [insight.recommended_crops];
+
+    return <section className="soil-insight-card" aria-live="polite">
+        <div className="soil-insight-heading"><span><Sprout size={18} /></span><div><p>SOIL INTELLIGENCE</p><h3>Uchambuzi wa udongo</h3></div><Check size={18} /></div>
+        <div className="soil-insight-grid">
+            <section><h4><Sprout size={15} /> Mazao Yanayofaa Kupandwa</h4>{crops.length > 1 ? <ul>{crops.map((crop, index) => <li key={`${crop}-${index}`}>{crop}</li>)}</ul> : <p>{crops[0]}</p>}</section>
+            <section><h4><Plus size={15} /> Mbolea Zinazohitajika</h4><p>{insight.fertilizer_guide}</p></section>
+            <section><h4><Droplets size={15} /> Mahitaji ya Maji &amp; Uhifadhi Unyevu</h4><p>{insight.water_needs}</p></section>
+            <section><h4><Bug size={15} /> Wadudu, Athari &amp; Udhibiti</h4><p>{insight.pests_and_control}</p></section>
+        </div>
+    </section>;
+}
+
 export default function FarmCreate() {
     const [form, setForm] = useState(initialForm);
     const [error, setError] = useState('');
     const [saving, setSaving] = useState(false);
     const [gettingLocation, setGettingLocation] = useState(false);
     const [locationStatus, setLocationStatus] = useState('');
+    const [analyzingSoil, setAnalyzingSoil] = useState(false);
+    const [soilAnalysisStatus, setSoilAnalysisStatus] = useState('');
+    const [soilAnalysisError, setSoilAnalysisError] = useState('');
+    const [soilInsight, setSoilInsight] = useState(null);
+    const cameraInput = useRef(null);
+    const uploadInput = useRef(null);
     const navigate = useNavigate();
 
     const update = field => event => setForm(current => ({ ...current, [field]: event.target.value }));
+
+    const handleSoilTypeChange = event => {
+        setForm(current => ({ ...current, soil_type: event.target.value }));
+        setSoilInsight(null);
+        setSoilAnalysisError('');
+    };
+
+    const analyzeSoilImage = async event => {
+        const image = event.target.files?.[0];
+        event.target.value = '';
+        if (!image) return;
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(image.type)) {
+            setSoilAnalysisError('Tafadhali chagua picha ya udongo ya JPEG, PNG au WebP.');
+            return;
+        }
+
+        setAnalyzingSoil(true);
+        setSoilAnalysisStatus('AI inachambua sampuli ya udongo...');
+        setSoilAnalysisError('');
+        setSoilInsight(null);
+        try {
+            const compressedImage = await compressSoilImage(image);
+            const payload = new FormData();
+            payload.append('image', compressedImage);
+            const response = await api.post('/ai/analyze-soil', payload);
+            const analysis = response.data?.data;
+            if (!analysis || typeof analysis.is_soil !== 'boolean') {
+                throw new Error('AI haikurejesha uchambuzi unaotambulika. Jaribu tena.');
+            }
+            if (!analysis.is_soil) {
+                setSoilAnalysisError(analysis.error_message || 'Picha hii haionekani kuwa udongo. Piga picha iliyo wazi ya sampuli ya udongo wa shamba.');
+                return;
+            }
+            if (typeof analysis.soil_type !== 'string' || !analysis.soil_type.trim()) {
+                throw new Error('AI haikuweza kutambua aina ya udongo. Jaribu picha iliyo wazi zaidi.');
+            }
+
+            setForm(current => ({ ...current, soil_type: analysis.soil_type }));
+            setSoilInsight(analysis);
+        } catch (analysisError) {
+            setSoilAnalysisError(
+                analysisError.response?.data?.message
+                || analysisError.message
+                || 'Imeshindikana kuchambua picha ya udongo. Jaribu tena.'
+            );
+        } finally {
+            setAnalyzingSoil(false);
+            setSoilAnalysisStatus('');
+        }
+    };
 
     const getCurrentLocation = () => {
         if (!navigator.geolocation) {
@@ -113,19 +209,24 @@ export default function FarmCreate() {
                     </div>
                     <div className="farm-create-field farm-field-wide">
                         <label htmlFor="farm-soil">Soil type *</label>
-                        <select id="farm-soil" name="soil_type" value={form.soil_type} onChange={update('soil_type')} required>
-                            <option value="">Choose a soil type...</option>
-                            <option value="clay">Clay — Tifutifu</option>
-                            <option value="sandy">Sandy — Mchanga</option>
-                            <option value="loamy">Loamy — Tifutifu laini</option>
-                            <option value="silty">Silty — Matope</option>
-                            <option value="peaty">Peaty — Mboji</option>
-                        </select>
+                        <div className="farm-soil-input-wrap">
+                            <input id="farm-soil" name="soil_type" type="text" value={form.soil_type} onChange={handleSoilTypeChange} placeholder="Andika aina ya udongo au tumia AI" maxLength={255} required />
+                            <div className="farm-soil-input-actions">
+                                {analyzingSoil && <LoaderCircle className="farm-soil-spinner" size={17} aria-label="Inachambua udongo" />}
+                                <button type="button" onClick={() => cameraInput.current?.click()} disabled={analyzingSoil} aria-label="Piga picha ya udongo"><Camera size={17} /></button>
+                                <button type="button" onClick={() => uploadInput.current?.click()} disabled={analyzingSoil} aria-label="Pakia picha ya udongo"><ImagePlus size={17} /></button>
+                            </div>
+                            <input ref={cameraInput} className="farm-soil-file-input" type="file" accept="image/*" capture="environment" onChange={analyzeSoilImage} aria-label="Piga picha ya udongo" />
+                            <input ref={uploadInput} className="farm-soil-file-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={analyzeSoilImage} aria-label="Pakia picha ya udongo" />
+                        </div>
+                        {soilAnalysisStatus && <small className="farm-soil-analysis-status" role="status">{soilAnalysisStatus}</small>}
+                        {soilAnalysisError && <small className="farm-soil-analysis-error" role="alert">{soilAnalysisError}</small>}
+                        {soilInsight && <SoilInsightCard insight={soilInsight} />}
                     </div>
                 </div>
                 <div className="farm-create-actions">
                     <button className="farm-cancel-action" type="button" onClick={() => navigate('/farms')}>Cancel</button>
-                    <button className="primary-action" type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save farm'}</button>
+                    <button className="primary-action" type="submit" disabled={saving || analyzingSoil}>{saving ? 'Saving...' : 'Save farm'}</button>
                 </div>
             </form>
         </section>

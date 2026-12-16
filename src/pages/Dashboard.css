@@ -30,6 +30,32 @@
 .farm-create-field input,.farm-create-field select{width:100%;min-width:0;min-height:44px;padding:10px 12px;border:1px solid #dfe7df;border-radius:8px;background:#fafcf9;color:var(--ink);font:400 13px 'DM Sans',sans-serif}
 .farm-create-field input::placeholder{color:#a0ada5}
 .farm-create-field input:focus,.farm-create-field select:focus{outline:2px solid #28734f2b;border-color:var(--green)}
+.farm-soil-input-wrap{position:relative}
+.farm-soil-input-wrap>input{padding-right:112px!important}
+.farm-soil-input-actions{position:absolute;top:50%;right:6px;display:flex;align-items:center;gap:3px;transform:translateY(-50%)}
+.farm-soil-input-actions button{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:7px;background:transparent;color:#4d8664;cursor:pointer}
+.farm-soil-input-actions button:hover{background:#e8f4eb;color:#216b46}
+.farm-soil-input-actions button:disabled{opacity:.5;cursor:wait}
+.farm-soil-spinner{color:#27804f;animation:soil-spin .9s linear infinite}
+.farm-soil-file-input{display:none!important}
+.farm-soil-analysis-status,.farm-soil-analysis-error{display:block;margin-top:8px;font-size:11px;line-height:1.45}
+.farm-soil-analysis-status{color:#45805c}
+.farm-soil-analysis-error{color:#b42318}
+.soil-insight-card{margin-top:14px;padding:17px;border:1px solid #a7f3d0;border-radius:11px;background:#ecfdf5;color:#164e3b;animation:soil-card-enter .35s ease-out both}
+.soil-insight-heading{display:flex;align-items:center;gap:10px;padding-bottom:13px;border-bottom:1px solid #cceedd}
+.soil-insight-heading>span{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#d1fae5;color:#047857}
+.soil-insight-heading>div{flex:1}
+.soil-insight-heading p{margin:0 0 3px;color:#0f9460;font-size:8px;font-weight:800;letter-spacing:1.2px}
+.soil-insight-heading h3{margin:0;color:#14532d;font:700 14px 'Manrope',sans-serif}
+.soil-insight-heading>svg{color:#059669}
+.soil-insight-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 18px;padding-top:13px}
+.soil-insight-grid section{min-width:0}
+.soil-insight-grid h4{display:flex;align-items:center;gap:6px;margin:0 0 6px;color:#166534;font-size:10px;font-weight:750}
+.soil-insight-grid h4 svg{flex:0 0 auto;color:#059669}
+.soil-insight-grid p,.soil-insight-grid ul{margin:0;color:#416451;font-size:11px;line-height:1.55}
+.soil-insight-grid ul{padding-left:17px}
+@keyframes soil-spin{to{transform:rotate(360deg)}}
+@keyframes soil-card-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 .farm-location-action{display:inline-flex;align-items:center;justify-content:center;gap:8px;align-self:flex-start;min-height:44px;padding:10px 14px;border:1px solid #d6e5d5;border-radius:8px;background:#edf6ef;color:var(--green);font:700 12px 'DM Sans',sans-serif;cursor:pointer}
 .farm-location-action:hover{background:#e3f0e3}
 .farm-location-action:disabled{opacity:.65;cursor:wait}
@@ -50,6 +76,7 @@
 
 @media(max-width:430px){
     .farm-create-card{padding:19px 15px}
+    .soil-insight-grid{grid-template-columns:1fr}
     .farm-create-heading h1{font-size:25px}
 }
 

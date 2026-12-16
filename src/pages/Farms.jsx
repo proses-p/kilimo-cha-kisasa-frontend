@@ -267,14 +267,7 @@ export default function Farms() {
                             {/* Udongo */}
                             <div style={s.field}>
                                 <label style={s.lbl}>Aina ya Udongo *</label>
-                                <select style={s.inp} value={form.soil_type} onChange={update('soil_type')}>
-                                    <option value="">Chagua aina...</option>
-                                    <option value="clay">Clay — Tifutifu</option>
-                                    <option value="sandy">Sandy — Mchanga</option>
-                                    <option value="loamy">Loamy — Tifutifu laini</option>
-                                    <option value="silty">Silty — Matope</option>
-                                    <option value="peaty">Peaty — Mboji</option>
-                                </select>
+                                <input style={s.inp} type="text" maxLength={255} placeholder="Mfano: Udongo wa Tifutifu (Loam Soil)" value={form.soil_type} onChange={update('soil_type')} />
                             </div>
                         </div>
 
