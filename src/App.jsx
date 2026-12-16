@@ -6,6 +6,7 @@ import Register   from './pages/Register';
 import Landing  from './pages/Dashboard/Landing';
 import MarketIntelligence from './pages/MarketIntelligence';
 import HarvestMarketplace from './pages/HarvestMarketplace';
+import KijiweChaWakulima from './pages/KijiweChaWakulima';
 import AIAssistant from './pages/AIAssistant';
 import Weather from './pages/Weather';
 import Farms      from './pages/Farms';
@@ -37,6 +38,7 @@ const AppContent = () => {
                 <Route path="/soko-na-fursa" element={<MarketIntelligence />} />
                 <Route path="/market-intelligence" element={<MarketIntelligence />} />
                 <Route path="/marketplace" element={<HarvestMarketplace />} />
+                <Route path="/kijiwe" element={<KijiweChaWakulima />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
 
