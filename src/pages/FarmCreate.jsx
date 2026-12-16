@@ -53,12 +53,67 @@ function SoilInsightCard({ insight }) {
     </section>;
 }
 
+function FarmLocationPreview({ latitude, longitude, acres }) {
+    const lat = Number(latitude);
+    const lon = Number(longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+
+    const halfExtentMeters = 600;
+    const latDelta = halfExtentMeters / 111320;
+    const lonDelta = halfExtentMeters / (111320 * Math.max(0.15, Math.cos((lat * Math.PI) / 180)));
+    const bbox = [
+        lon - lonDelta,
+        lat - latDelta,
+        lon + lonDelta,
+        lat + latDelta,
+    ].join(',');
+    const sideMeters = Math.sqrt((Number(acres) || 1) * 4046.8564224);
+    const squareWidth = Math.min(210, Math.max(14, (sideMeters / 2285) * 400));
+    const squareHeight = Math.min(150, Math.max(14, (sideMeters / 1200) * 210));
+    const centerX = 200;
+    const centerY = 105;
+    const mapUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(bbox)}&layer=mapnik&marker=${encodeURIComponent(`${lat},${lon}`)}`;
+
+    return <div className="farm-field-wide">
+        <div style={{ position: 'relative', height: 210, overflow: 'hidden', border: '1px solid #dfe7df', borderRadius: 10, background: '#edf4ed' }}>
+            <iframe
+                title="Ramani ya eneo la shamba"
+                src={mapUrl}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                style={{ width: '100%', height: '100%', border: 0, pointerEvents: 'none' }}
+            />
+            <svg viewBox="0 0 400 210" preserveAspectRatio="none" aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
+                <rect
+                    x={centerX - squareWidth / 2}
+                    y={centerY - squareHeight / 2}
+                    width={squareWidth}
+                    height={squareHeight}
+                    fill="#10b981"
+                    fillOpacity=".34"
+                    stroke="#059669"
+                    strokeWidth="2"
+                />
+                <circle cx={centerX} cy={centerY} r="4" fill="#fff" stroke="#166534" strokeWidth="2" />
+                <rect x="10" y="10" width="172" height="24" rx="7" fill="#fff" fillOpacity=".94" />
+                <text x="96" y="26" textAnchor="middle" fill="#14532d" fontSize="10" fontWeight="700">
+                    Shamba • Eka {Number(acres || 1).toLocaleString('sw-TZ')}
+                </text>
+            </svg>
+        </div>
+        <small style={{ display: 'block', marginTop: 6, color: '#718078', fontSize: 10 }}>
+            Hakiki eneo la GPS na ukubwa wa shamba kwenye ramani. Ramani: © OpenStreetMap.
+        </small>
+    </div>;
+}
+
 export default function FarmCreate() {
     const [form, setForm] = useState(initialForm);
     const [error, setError] = useState('');
     const [saving, setSaving] = useState(false);
     const [gettingLocation, setGettingLocation] = useState(false);
     const [locationStatus, setLocationStatus] = useState('');
+    const [locationAccuracy, setLocationAccuracy] = useState(null);
     const [analyzingSoil, setAnalyzingSoil] = useState(false);
     const [soilAnalysisStatus, setSoilAnalysisStatus] = useState('');
     const [soilAnalysisError, setSoilAnalysisError] = useState('');
@@ -127,14 +182,50 @@ export default function FarmCreate() {
         setGettingLocation(true);
         setLocationStatus('');
         navigator.geolocation.getCurrentPosition(
-            position => {
+            async position => {
+                const latitude = position.coords.latitude;
+                const longitude = position.coords.longitude;
+                const accuracy = position.coords.accuracy;
                 setForm(current => ({
                     ...current,
-                    latitude: position.coords.latitude.toString(),
-                    longitude: position.coords.longitude.toString(),
+                    latitude: latitude.toString(),
+                    longitude: longitude.toString(),
                 }));
-                setLocationStatus('Location imepatikana!');
+                setLocationAccuracy(accuracy);
+                setLocationStatus(`GPS imepatikana. Usahihi: mita ${Math.round(accuracy)}.`);
                 setGettingLocation(false);
+
+                try {
+                    const params = new URLSearchParams({
+                        format: 'jsonv2',
+                        lat: String(latitude),
+                        lon: String(longitude),
+                        zoom: '18',
+                        addressdetails: '1',
+                    });
+                    const response = await fetch(`https://nominatim.openstreetmap.org/reverse?${params}`, {
+                        headers: { Accept: 'application/json' },
+                    });
+                    if (!response.ok) throw new Error(`Nominatim returned HTTP ${response.status}.`);
+                    const result = await response.json();
+                    const address = result.address || {};
+                    const region = address.state || address.region || '';
+                    const district = address.county || address.city_district || address.city || address.town || address.municipality || '';
+                    const ward = address.suburb || address.neighbourhood || address.village || address.hamlet || '';
+                    const locationParts = [region, district, ward].filter(Boolean);
+                    if (locationParts.length) {
+                        setForm(current => ({
+                            ...current,
+                            location: current.location.trim() ? current.location : locationParts.join(', '),
+                        }));
+                        setLocationStatus(`GPS imepatikana. Usahihi: mita ${Math.round(accuracy)}. Eneo limejazwa kwa ramani.`);
+                    } else {
+                        setLocationStatus(`GPS imepatikana. Usahihi: mita ${Math.round(accuracy)}. Jaza mkoa au kijiji ikiwa kinahitajika.`);
+                    }
+                } catch (geocodeError) {
+                    console.error('Unable to reverse-geocode farm coordinates.', geocodeError);
+                    setLocationStatus(`GPS imehifadhiwa (usahihi: mita ${Math.round(accuracy)}), lakini eneo halikuweza kutambuliwa. Jaza mkoa/wilaya mwenyewe.`);
+                }
             },
             locationError => {
                 let message = 'Imeshindwa kupata location.';
@@ -144,7 +235,7 @@ export default function FarmCreate() {
                 setLocationStatus(message);
                 setGettingLocation(false);
             },
-            { enableHighAccuracy: true, timeout: 10000 }
+            { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
         );
     };
 
@@ -201,8 +292,9 @@ export default function FarmCreate() {
                             <MapPin size={16} /> {gettingLocation ? 'Finding location...' : 'Use my location'}
                         </button>
                         {locationStatus && <small className="farm-location-status" role="status">{locationStatus}</small>}
-                        {form.latitude && form.longitude && <small className="farm-location-coordinates">Location captured</small>}
+                        {locationAccuracy != null && <small className="farm-location-coordinates">Usahihi wa GPS: mita {Math.round(locationAccuracy)}</small>}
                     </div>
+                    {form.latitude && form.longitude && <FarmLocationPreview latitude={form.latitude} longitude={form.longitude} acres={form.size_acres} />}
                     <div className="farm-create-field">
                         <label htmlFor="farm-size">Size (acres) *</label>
                         <input id="farm-size" name="size_acres" type="number" min="0.1" step="0.1" inputMode="decimal" placeholder="5.0" value={form.size_acres} onChange={update('size_acres')} required />
