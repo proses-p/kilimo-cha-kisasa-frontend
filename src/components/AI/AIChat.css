@@ -47,19 +47,30 @@
 
 @media (min-width: 768px) {
   .ai-chat-dashboard-shell {
+    --top-nav-height: 76px;
+    height: 100vh;
     height: 100dvh;
   }
 
   .ai-chat-dashboard-main {
+    height: 100vh;
     height: 100dvh;
   }
 
   .ai-chat-dashboard-main > .dashboard-topbar {
-    flex: 0 0 76px;
+    flex: 0 0 var(--top-nav-height);
   }
 
   .ai-chat-dashboard-content {
-    height: calc(100dvh - 76px);
+    height: calc(100vh - var(--top-nav-height, 64px));
+    height: calc(100dvh - var(--top-nav-height, 64px));
+  }
+
+  .ai-chat-page {
+    height: calc(100vh - var(--top-nav-height, 64px));
+    max-height: calc(100vh - var(--top-nav-height, 64px));
+    height: calc(100dvh - var(--top-nav-height, 64px));
+    max-height: calc(100dvh - var(--top-nav-height, 64px));
   }
 }
 
@@ -130,7 +141,7 @@
 .ai-chat-mobile-nav:hover { background: rgba(255,255,255,.12); }
 
 .ai-chat-workspace {
-  flex: 1 1 0;
+  flex: 1 1 auto;
   min-height: 0;
   position: relative;
   display: flex;
@@ -232,7 +243,7 @@
   .ai-chat-dashboard-main { height: 100dvh; }
   .ai-chat-dashboard-main > .dashboard-topbar { display: none; }
   .ai-chat-dashboard-content { height: 100dvh; flex: 1 1 100%; }
-  .ai-chat-page { height: 100dvh; min-height: 0; }
+  .ai-chat-page { height: 100dvh; max-height: 100dvh; min-height: 0; }
   .ai-chat-header { min-height: 54px; padding: 8px 13px; }
   .ai-chat-messages { padding: 18px 14px; }
   .ai-chat-composer { padding: 10px 12px max(12px, env(safe-area-inset-bottom)); }
