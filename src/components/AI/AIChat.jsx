@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Bot, Camera, ImagePlus, Leaf, Plus, Send, Sparkles, X } from "lucide-react";
+import { Bot, Camera, Clock3, ImagePlus, Leaf, Menu, Plus, Send, Sparkles, Trash2, X } from "lucide-react";
 import api from "../../api/axios";
+import { useAuth } from "../../context/useAuth";
 import "./AIChat.css";
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -20,6 +21,47 @@ const quickQuestions = [
     "Ninawezaje kuzuia wadudu kwenye nyanya?",
     "Ni wakati gani mzuri wa kupanda mahindi?",
 ];
+
+function readChatHistory(storageKey) {
+    try {
+        const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
+        return Array.isArray(saved)
+            ? saved.filter((chat) => chat && typeof chat.id === "string" && Array.isArray(chat.messages))
+                .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+            : [];
+    } catch (error) {
+        console.error("Could not read saved AI chat history:", error);
+        return [];
+    }
+}
+
+function makeChatTitle(messages) {
+    const firstUserMessage = messages.find((item) => item.role === "user");
+    const title = firstUserMessage?.content?.trim() || (firstUserMessage?.image ? "Mazungumzo ya picha" : "Mazungumzo mapya");
+    return title.length > 54 ? `${title.slice(0, 51).trimEnd()}...` : title;
+}
+
+function formatChatDate(date) {
+    const parsedDate = new Date(date);
+    if (Number.isNaN(parsedDate.getTime())) return "";
+    return parsedDate.toLocaleString("sw-TZ", { dateStyle: "medium", timeStyle: "short" });
+}
+
+async function createHistoryThumbnail(file) {
+    const bitmap = await createImageBitmap(file);
+    try {
+        const scale = Math.min(1, 320 / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Cannot create image thumbnail.");
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL("image/jpeg", 0.62);
+    } finally {
+        bitmap.close();
+    }
+}
 
 function canvasBlob(canvas, type, quality) {
     return new Promise((resolve, reject) => {
@@ -107,15 +149,20 @@ function AssistantResponse({ content }) {
     </div>;
 }
 
-export default function AIChat() {
+export default function AIChat({ onOpenNavigation }) {
+    const { user } = useAuth();
+    const storageKey = `kilimo-ai-chat-history:${user?.id ?? user?.email ?? "anonymous"}`;
+    const [savedChats, setSavedChats] = useState(() => readChatHistory(storageKey));
+    const [currentChatId, setCurrentChatId] = useState(() => readChatHistory(storageKey)[0]?.id ?? null);
     const [message, setMessage] = useState("");
-    const [messages, setMessages] = useState([]);
+    const [messages, setMessages] = useState(() => readChatHistory(storageKey)[0]?.messages ?? []);
     const [loading, setLoading] = useState(false);
     const [selectedImage, setSelectedImage] = useState(null);
     const [imageError, setImageError] = useState("");
     const [menuOpen, setMenuOpen] = useState(false);
     const [cameraOpen, setCameraOpen] = useState(false);
     const [cameraError, setCameraError] = useState("");
+    const [historyOpen, setHistoryOpen] = useState(false);
 
     const messagesEndRef = useRef(null);
     const inputRef = useRef(null);
@@ -124,7 +171,6 @@ export default function AIChat() {
     const attachmentRef = useRef(null);
     const videoRef = useRef(null);
     const cameraStreamRef = useRef(null);
-    const messageImageUrlsRef = useRef([]);
 
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -156,9 +202,27 @@ export default function AIChat() {
         return () => URL.revokeObjectURL(selectedImage.preview);
     }, [selectedImage]);
 
-    useEffect(() => () => {
-        messageImageUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
-    }, []);
+    const persistChat = (chatId, chatMessages) => {
+        const updatedAt = new Date().toISOString();
+        const updatedChat = {
+            id: chatId,
+            title: makeChatTitle(chatMessages),
+            updatedAt,
+            messages: chatMessages,
+        };
+        setSavedChats((previous) => [
+            updatedChat,
+            ...previous.filter((chat) => chat.id !== chatId),
+        ].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()));
+    };
+
+    useEffect(() => {
+        try {
+            localStorage.setItem(storageKey, JSON.stringify(savedChats));
+        } catch (error) {
+            console.error("Could not save AI chat history:", error);
+        }
+    }, [savedChats, storageKey]);
 
     useEffect(() => {
         if (!cameraOpen) return undefined;
@@ -250,27 +314,66 @@ export default function AIChat() {
         }
     };
 
+    const startNewChat = () => {
+        if (loading) return;
+        setCurrentChatId(null);
+        setMessages([]);
+        setMessage("");
+        setSelectedImage(null);
+        setImageError("");
+        setHistoryOpen(false);
+        inputRef.current?.focus();
+    };
+
+    const openSavedChat = (chat) => {
+        if (loading) return;
+        setCurrentChatId(chat.id);
+        setMessages(chat.messages);
+        setSelectedImage(null);
+        setImageError("");
+        setMessage("");
+        setHistoryOpen(false);
+    };
+
+    const deleteSavedChat = (chatId) => {
+        setSavedChats((previous) => previous.filter((chat) => chat.id !== chatId));
+        if (currentChatId === chatId) {
+            setCurrentChatId(null);
+            setMessages([]);
+            setMessage("");
+            setSelectedImage(null);
+        }
+    };
+
     const sendMessage = async (text = message) => {
         const cleanMessage = text.trim();
         if ((!cleanMessage && !selectedImage) || loading) return;
 
         const outgoingImage = selectedImage;
         const outgoingMessage = cleanMessage || DEFAULT_IMAGE_PROMPT;
-        const messageImage = outgoingImage ? URL.createObjectURL(outgoingImage.file) : undefined;
-        if (messageImage) messageImageUrlsRef.current.push(messageImage);
-        setMessages((prev) => [
-            ...prev,
-            {
-                id: Date.now(),
-                role: "user",
-                content: outgoingMessage,
-                image: messageImage,
-            },
-        ]);
+        const chatId = currentChatId || crypto.randomUUID();
+        let messageImage;
+        setLoading(true);
+        if (outgoingImage) {
+            try {
+                messageImage = await createHistoryThumbnail(outgoingImage.file);
+            } catch (error) {
+                console.error("Could not create persistent AI chat image thumbnail:", error);
+            }
+        }
+        if (!currentChatId) setCurrentChatId(chatId);
+        const userMessage = {
+            id: crypto.randomUUID(),
+            role: "user",
+            content: outgoingMessage,
+            image: messageImage,
+        };
+        let conversationMessages = [...messages, userMessage];
+        setMessages(conversationMessages);
+        persistChat(chatId, conversationMessages);
         setMessage("");
         setSelectedImage(null);
         setImageError("");
-        setLoading(true);
 
         try {
             let response;
@@ -292,14 +395,13 @@ export default function AIChat() {
                 throw new Error("Backend returned no AI response.");
             }
 
-            setMessages((prev) => [
-                ...prev,
-                {
-                    id: Date.now() + 1,
-                    role: "assistant",
-                    content: reply,
-                },
-            ]);
+            conversationMessages = [...conversationMessages, {
+                id: crypto.randomUUID(),
+                role: "assistant",
+                content: reply,
+            }];
+            setMessages(conversationMessages);
+            persistChat(chatId, conversationMessages);
         } catch (error) {
             const backendMessage = String(error.response?.data?.message
                 || error.response?.data?.error
@@ -308,19 +410,18 @@ export default function AIChat() {
             console.error("AI request failed:", backendMessage, error.response?.data);
             const isMissingApiKey = /GEMINI_API_KEY|API key is not configured/i.test(backendMessage);
             const isNetworkError = error.isAxiosError && !error.response;
-            setMessages((prev) => [
-                ...prev,
-                {
-                    id: Date.now() + 1,
-                    role: "assistant",
-                    content: isMissingApiKey
-                        ? "Huduma ya AI haijasanidiwa. Tafadhali wasiliana na msimamizi wa mfumo."
-                        : isNetworkError
-                            ? "Imeshindikana kuwasiliana na seva ya AI. Hakikisha intaneti ipo kisha ujaribu tena."
-                            : `AI imeshindwa kujibu: ${backendMessage}`,
-                    error: true,
-                },
-            ]);
+            conversationMessages = [...conversationMessages, {
+                id: crypto.randomUUID(),
+                role: "assistant",
+                content: isMissingApiKey
+                    ? "Huduma ya AI haijasanidiwa. Tafadhali wasiliana na msimamizi wa mfumo."
+                    : isNetworkError
+                        ? "Imeshindikana kuwasiliana na seva ya AI. Hakikisha intaneti ipo kisha ujaribu tena."
+                        : `AI imeshindwa kujibu: ${backendMessage}`,
+                error: true,
+            }];
+            setMessages(conversationMessages);
+            persistChat(chatId, conversationMessages);
         } finally {
             setLoading(false);
         }
@@ -345,12 +446,18 @@ export default function AIChat() {
         <section className="ai-chat-page" aria-label="Kilimo Smart AI assistant">
             <header className="ai-chat-header">
                 <div className="ai-chat-brand">
-                    <div className="ai-chat-brand-icon"><Bot size={22} aria-hidden="true" /></div>
-                    <div><h1 className="ai-chat-title">Kilimo Smart AI</h1><div className="ai-chat-status">Msaidizi wa kilimo</div></div>
+                    <button className="ai-chat-brand-icon" type="button" onClick={() => setHistoryOpen((open) => !open)} aria-label="Fungua historia ya mazungumzo" title="Historia ya mazungumzo" aria-expanded={historyOpen}>
+                        <Bot size={21} aria-hidden="true" />
+                    </button>
+                    <div><h1 className="ai-chat-title">PPM</h1><div className="ai-chat-status">Msaidizi wa kilimo</div></div>
                 </div>
-                <Sparkles className="ai-chat-header-sparkle" size={20} aria-hidden="true" />
+                <div className="ai-chat-header-actions">
+                    <Sparkles className="ai-chat-header-sparkle" size={18} aria-hidden="true" />
+                    <button className="ai-chat-mobile-nav" type="button" onClick={onOpenNavigation} aria-label="Fungua menyu kuu"><Menu size={20} /></button>
+                </div>
             </header>
 
+            <div className="ai-chat-workspace">
             <div className="ai-chat-messages">
                 {showWelcome && <div className="ai-chat-welcome">
                     <div className="ai-chat-welcome-icon"><Leaf size={28} /></div>
@@ -370,6 +477,24 @@ export default function AIChat() {
                 </div>)}
                 {loading && <div className="ai-chat-message"><div className="ai-chat-bubble ai-chat-typing"><span /><span /><span /></div></div>}
                 <div ref={messagesEndRef} />
+            </div>
+            {historyOpen && <div className="ai-chat-history-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setHistoryOpen(false); }}>
+                <aside className="ai-chat-history" aria-label="Historia ya mazungumzo">
+                    <div className="ai-chat-history-header"><div><p>MAZUNGUMZO YAKO</p><h2>Historia</h2></div><button type="button" onClick={() => setHistoryOpen(false)} aria-label="Funga historia"><X size={19} /></button></div>
+                    <button className="ai-chat-new-conversation" type="button" onClick={startNewChat} disabled={loading}><Plus size={17} /> Mazungumzo Mapya</button>
+                    <div className="ai-chat-history-list">
+                        {savedChats.length === 0
+                            ? <div className="ai-chat-history-empty"><Clock3 size={22} /><span>Mazungumzo yako yaliyohifadhiwa yataonekana hapa.</span></div>
+                            : savedChats.map((chat) => <div className={`ai-chat-history-item${chat.id === currentChatId ? " active" : ""}`} key={chat.id}>
+                                <button type="button" className="ai-chat-history-open" onClick={() => openSavedChat(chat)} disabled={loading}>
+                                    {chat.messages.find((item) => item.image)?.image && <img src={chat.messages.find((item) => item.image).image} alt="" />}
+                                    <span><strong>{chat.title || "Mazungumzo mapya"}</strong><small>{formatChatDate(chat.updatedAt)}</small></span>
+                                </button>
+                                <button className="ai-chat-history-delete" type="button" onClick={() => deleteSavedChat(chat.id)} disabled={loading} aria-label={`Futa mazungumzo: ${chat.title}`} title="Futa mazungumzo"><Trash2 size={15} /></button>
+                            </div>)}
+                    </div>
+                </aside>
+            </div>}
             </div>
 
             <footer className="ai-chat-composer">

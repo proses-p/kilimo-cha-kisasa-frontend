@@ -17,7 +17,14 @@ const navItems = [
     { label: 'AI Assistant', icon: Bot, action: 'assistant' },
 ];
 
-export default function DashboardLayout({ children, breadcrumb = 'Dashboard', activeAction = 'dashboard' }) {
+export default function DashboardLayout({
+    children,
+    breadcrumb = 'Dashboard',
+    activeAction = 'dashboard',
+    shellClassName = '',
+    mainClassName = '',
+    contentClassName = '',
+}) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const { user, logout } = useAuth();
     const navigate = useNavigate();
@@ -34,8 +41,11 @@ export default function DashboardLayout({ children, breadcrumb = 'Dashboard', ac
         await logout();
         navigate('/login');
     };
+    const content = typeof children === 'function'
+        ? children({ openSidebar: () => setSidebarOpen(true) })
+        : children;
 
-    return <div className="dashboard-shell">
+    return <div className={`dashboard-shell ${shellClassName}`.trim()}>
         <button className={`dashboard-overlay ${sidebarOpen ? 'visible' : ''}`} aria-label="Close navigation" onClick={() => setSidebarOpen(false)} />
         <aside className={`dashboard-sidebar ${sidebarOpen ? 'is-open' : ''}`}>
             <div className="sidebar-brand"><span className="brand-icon"><Leaf size={19} /></span><span>Kilimo <b>Smart</b></span><button className="sidebar-close" onClick={() => setSidebarOpen(false)} aria-label="Close navigation"><X size={19} /></button></div>
@@ -46,7 +56,7 @@ export default function DashboardLayout({ children, breadcrumb = 'Dashboard', ac
             <button className="sidebar-link sidebar-profile"><span className="profile-avatar">{firstName.charAt(0)}</span><span className="profile-copy"><b>{user?.name || 'Mkulima'}</b><small>Farm owner</small></span><UserRound size={16} /></button>
             <button className="sidebar-logout" onClick={handleLogout}><LogOut size={17} /> Log out</button>
         </aside>
-        <main className="dashboard-main">
+        <main className={`dashboard-main ${mainClassName}`.trim()}>
             <header className="dashboard-topbar">
                 <button className="mobile-menu-button" onClick={() => setSidebarOpen(true)} aria-label="Open navigation"><Menu size={22} /></button>
                 <div className="breadcrumb"><span>Workspace</span><ChevronRight size={14} /><b>{breadcrumb}</b></div>
@@ -59,7 +69,7 @@ export default function DashboardLayout({ children, breadcrumb = 'Dashboard', ac
                     <button className="topbar-avatar" aria-label="Open profile">{firstName.charAt(0)}</button>
                 </div>
             </header>
-            <div className="dashboard-content">{children}</div>
+            <div className={`dashboard-content ${contentClassName}`.trim()}>{content}</div>
         </main>
     </div>;
 }
