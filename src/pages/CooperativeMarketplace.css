@@ -77,6 +77,10 @@
 .soko-ledger,.soko-opportunities,.soko-progress{margin-top:14px;padding:20px;border:1px solid #e5ece5;border-radius:14px;background:#fff}
 .soko-panel-heading{align-items:center}
 .soko-panel-heading h2{margin:0;font:850 18px 'Manrope',sans-serif}
+.soko-ledger-actions{display:flex;align-items:center;gap:12px}
+.soko-refresh{display:inline-flex;align-items:center;gap:5px;border:1px solid #dfe7df;border-radius:8px;background:#fff;color:#28734f;padding:7px 9px;font:800 9px 'DM Sans',sans-serif;cursor:pointer}
+.soko-refresh:disabled{opacity:.6;cursor:wait}
+.soko-refreshing{animation:soko-spin .8s linear infinite}
 .soko-live{display:flex;align-items:center;gap:6px;color:#87968e;font-size:9px}
 .soko-live span{width:7px;height:7px;border-radius:50%;background:#4da66d;box-shadow:0 0 0 4px #dff1e4}
 .soko-table-wrap{overflow-x:auto}

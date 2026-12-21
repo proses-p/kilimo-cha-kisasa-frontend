@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { BadgeCheck, LoaderCircle, MapPin, Package, Plus, Search, ShieldCheck, Sprout, TrendingUp, Users } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { BadgeCheck, LoaderCircle, MapPin, Package, Plus, RefreshCw, Search, ShieldCheck, Sprout, TrendingUp, Users } from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout';
 import { useAuth } from '../context/useAuth';
 import { fetchCooperatives, fetchMyCooperatives, requestCooperativeMembership } from '../services/cooperativeService';
@@ -130,32 +130,43 @@ function CooperativeDirectory({ onJoined, onOpenCoop }) {
   </section>;
 }
 
-function CooperativeWorkspace({ cooperative }) {
+function CooperativeWorkspace({ cooperative, user }) {
   const [workspace, setWorkspace] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [bagCount, setBagCount] = useState(1);
 
-  const load = async () => {
-    setLoading(true);
+  const loadWorkspace = useCallback(async (background = false) => {
+    if (background) {
+      setIsRefreshing(true);
+    } else {
+      setIsInitialLoading(true);
+    }
     try {
       setWorkspace(await fetchSokoWorkspace(cooperative.id));
       setError('');
     } catch (requestError) {
       setError(swahiliError(requestError, 'Imeshindikana kupakia leja ya kikundi.'));
     } finally {
-      setLoading(false);
+      setIsInitialLoading(false);
+      setIsRefreshing(false);
     }
-  };
+  }, [cooperative.id]);
 
-  useEffect(() => { load(); const timer = window.setInterval(load, 45000); return () => window.clearInterval(timer); }, [cooperative.id]);
+  useEffect(() => {
+    void loadWorkspace();
+    const timer = window.setInterval(() => { void loadWorkspace(true); }, 45000);
+    return () => window.clearInterval(timer);
+  }, [loadWorkspace]);
 
   const submit = async (event) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     try {
-      await submitSokoBags(cooperative.id, {
+      const savedContribution = await submitSokoBags(cooperative.id, {
         product: form.get('product'),
         bags: bagCount,
         bag_weight_kg: form.get('bag_weight_kg'),
@@ -163,16 +174,43 @@ function CooperativeWorkspace({ cooperative }) {
         quality: form.get('quality'),
         notes: form.get('notes'),
       });
+      const crop = savedContribution.product;
+      const bags = Number(savedContribution.quantity ?? bagCount);
+      const ledgerRow = {
+        id: savedContribution.id,
+        farmer_name: user?.name || 'Mkulima',
+        farmer_phone: user?.phone || '—',
+        crop,
+        bags,
+        bag_weight_kg: Number(savedContribution.bag_weight_kg || form.get('bag_weight_kg')),
+        harvest_date: savedContribution.harvest_date || form.get('harvest_date'),
+        status: savedContribution.status || 'submitted',
+      };
+      setWorkspace((current) => {
+        if (!current) return current;
+        const totals = current.bag_totals || [];
+        const existingTotal = totals.find((item) => item.crop === crop);
+        const bagTotals = existingTotal
+          ? totals.map((item) => item.crop === crop
+            ? { ...item, bags: Number(item.bags || 0) + bags }
+            : item)
+          : [...totals, { crop, bags }];
+        return {
+          ...current,
+          ledger: [ledgerRow, ...(current.ledger || []).filter((row) => row.id !== ledgerRow.id)],
+          bag_totals: bagTotals,
+        };
+      });
       setNotice('Magunia yako yameongezwa kwenye leja ya kikundi.');
-      event.currentTarget.reset();
+      formElement.reset();
       setBagCount(1);
-      await load();
+      await loadWorkspace(true);
     } catch (requestError) {
       setError(swahiliError(requestError, 'Imeshindikana kurekodi mavuno.'));
     }
   };
 
-  if (loading) return <div className="soko-state"><LoaderCircle className="soko-spin" /> Inapakia leja...</div>;
+  if (isInitialLoading) return <div className="soko-state"><LoaderCircle className="soko-spin" /> Inapakia leja...</div>;
 
   const opportunities = workspace?.opportunities || [];
   const ledger = workspace?.ledger || [];
@@ -195,7 +233,7 @@ function CooperativeWorkspace({ cooperative }) {
     </form>
 
     <section className="soko-ledger">
-      <div className="soko-panel-heading"><div><p>LEJA YA KWELI YA KIKUNDI</p><h2>Mavuno ya Wanachama</h2></div><div className="soko-live"><span /> Sasisho kila sekunde 45</div></div>
+      <div className="soko-panel-heading"><div><p>LEJA YA KWELI YA KIKUNDI</p><h2>Mavuno ya Wanachama</h2></div><div className="soko-ledger-actions"><div className="soko-live"><span /> Sasisho kila sekunde 45</div><button type="button" className="soko-refresh" onClick={() => loadWorkspace(true)} disabled={isRefreshing} aria-label="Sasisha leja" title="Sasisha leja"><RefreshCw size={14} className={isRefreshing ? 'soko-refreshing' : ''} /><span>Sasisha</span></button></div></div>
       {ledger.length === 0 ? <div className="soko-state"><Package size={28} /><p>Bado hakuna mchango uliorekodiwa.</p></div> : <div className="soko-table-wrap"><table><thead><tr><th>Jina la Mkulima</th><th>Namba ya Simu</th><th>Aina ya Zao</th><th>Magunia</th><th>Tarehe</th><th>Hali ya Malipo</th></tr></thead><tbody>{ledger.map((row) => <tr key={row.id}><td>{row.farmer_name}</td><td>{row.farmer_phone || '—'}</td><td>{row.crop}</td><td>{row.bags} × {row.bag_weight_kg}kg</td><td>{row.harvest_date}</td><td><span className="soko-payment-state">{row.status === 'verified' ? 'Imethibitishwa' : 'Inakusanywa'}</span></td></tr>)}</tbody></table></div>}
     </section>
 
@@ -220,6 +258,6 @@ export default function CooperativeMarketplace() {
   useEffect(() => { loadMine(); }, []);
 
   const activeMembership = (mine.memberships?.data || []).find((membership) => membership.status === 'active');
-  const content = loading ? <div className="soko-state"><LoaderCircle className="soko-spin" /> Inapakia eneo lako...</div> : activeMembership?.cooperative ? <CooperativeWorkspace cooperative={activeMembership.cooperative} /> : <CooperativeDirectory onJoined={loadMine} />;
+  const content = loading ? <div className="soko-state"><LoaderCircle className="soko-spin" /> Inapakia eneo lako...</div> : activeMembership?.cooperative ? <CooperativeWorkspace cooperative={activeMembership.cooperative} user={user} /> : <CooperativeDirectory onJoined={loadMine} />;
   return <DashboardLayout breadcrumb="Soko la Wakulima" activeAction="cooperative-market">{content}</DashboardLayout>;
 }
