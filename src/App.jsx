@@ -14,6 +14,9 @@ import FarmCreate from './pages/FarmCreate';
 import FarmDetail from './pages/FarmDetail';
 import Dashboard  from './pages/Dashboard';
 import AdminRoutes from './admin/routes/AdminRoutes';
+import SokoLaWakulima from './pages/SokoLaWakulima';
+import CooperativeMarketplace from './pages/CooperativeMarketplace';
+import VyamaPublic from './pages/VyamaPublic';
 // import AIChat from './components/AI/AIChat';
     
 const ProtectedRoute = ({ children }) => {
@@ -38,6 +41,8 @@ const AppContent = () => {
                 <Route path="/soko-na-fursa" element={<MarketIntelligence />} />
                 <Route path="/market-intelligence" element={<MarketIntelligence />} />
                 <Route path="/marketplace" element={<HarvestMarketplace />} />
+                <Route path="/soko-la-wakulima" element={<SokoLaWakulima />} />
+                <Route path="/vyama" element={<VyamaPublic />} />
                 <Route path="/kijiwe" element={<KijiweChaWakulima />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
@@ -56,6 +61,14 @@ const AppContent = () => {
                     element={
                         <ProtectedRoute>
                             <HarvestMarketplace dashboardMode />
+                        </ProtectedRoute>
+                    }
+                />
+                <Route
+                    path="/dashboard/soko-ushirika"
+                    element={
+                        <ProtectedRoute>
+                            <CooperativeMarketplace />
                         </ProtectedRoute>
                     }
                 />

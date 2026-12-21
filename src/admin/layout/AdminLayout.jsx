@@ -28,6 +28,8 @@ import { useAuth } from '../../context/useAuth';
                          <li style={{marginBottom:10}}><Link to="/admin/crops" style={{textDecoration:'none', color:'#065f46'}}>Crops</Link></li>
                          <li style={{marginBottom:10}}><Link to="/admin/farming-tips" style={{textDecoration:'none', color:'#065f46'}}>Farming Tips</Link></li>
                          <li style={{marginBottom:10}}><Link to="/admin/announcements" style={{textDecoration:'none', color:'#065f46'}}>Announcements</Link></li>
+                         <li style={{marginBottom:10}}><Link to="/admin/cooperatives" style={{textDecoration:'none', color:'#065f46'}}>Vyama vya Ushirika</Link></li>
+                         <li style={{marginBottom:10}}><Link to="/admin/buyers" style={{textDecoration:'none', color:'#065f46'}}>Ukaguzi wa Wanunuzi</Link></li>
                      </ul>
                  </nav>
              </div>

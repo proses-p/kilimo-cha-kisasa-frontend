@@ -6,6 +6,8 @@ import AdminFarms from '../pages/AdminFarms';
 import AdminCrops from '../pages/AdminCrops';
 import AdminFarmingTips from '../pages/AdminFarmingTips';
 import AdminAnnouncements from '../pages/AdminAnnouncements';
+import AdminCooperatives from '../pages/AdminCooperatives';
+import AdminBuyerVerification from '../pages/AdminBuyerVerification';
 
 export default function AdminRoutes() {
     return (
@@ -18,6 +20,8 @@ export default function AdminRoutes() {
                 <Route path="crops" element={<AdminCrops />} />
                 <Route path="farming-tips" element={<AdminFarmingTips />} />
                 <Route path="announcements" element={<AdminAnnouncements />} />
+                <Route path="cooperatives" element={<AdminCooperatives />} />
+                <Route path="buyers" element={<AdminBuyerVerification />} />
             </Route>
         </Routes>
 

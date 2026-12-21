@@ -1,0 +1,106 @@
+.soko-state,.soko-notice,.soko-error{padding:16px;border-radius:10px}
+.soko-state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;color:#87968e}
+.soko-notice{background:#edf7ef;color:#28734f}
+.soko-error{background:#fef2f2;color:#b42318}
+.soko-spin{animation:soko-spin .8s linear infinite}
+@keyframes soko-spin{to{transform:rotate(360deg)}}
+.soko-primary,.soko-secondary,.soko-gps,.soko-card-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;border-radius:8px;padding:0 13px;font:800 11px 'DM Sans',sans-serif;cursor:pointer}
+.soko-primary{border:0;background:#28734f;color:#fff}
+.soko-primary:disabled{opacity:.5;cursor:not-allowed}
+.soko-secondary{border:1px solid #dfe7df;background:#fff;color:#28734f}
+.soko-gps{border:1px solid #cfe0d2;background:#edf6ef;color:#28734f}
+.soko-directory-heading,.soko-workspace-heading,.soko-panel-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:18px}
+.soko-directory-heading p,.soko-workspace-heading p,.soko-panel-heading p{margin:0 0 7px;color:#96a49c;font-size:9px;font-weight:850;letter-spacing:1.4px}
+.soko-directory-heading h1,.soko-workspace-heading h1{margin:0;font:850 clamp(25px,3vw,34px) 'Manrope',sans-serif}
+.soko-directory-status{padding:10px 12px;border-radius:8px;background:#edf6ef;color:#28734f;font-size:11px}
+.soko-directory-filters{display:grid;grid-template-columns:1.5fr repeat(4,.75fr) auto;gap:8px;margin-bottom:16px}
+.soko-directory-filters input{width:100%;min-height:42px;border:1px solid #dfe7df;border-radius:8px;background:#fff;padding:9px 10px}
+.soko-directory-filters label{display:flex;align-items:center;gap:7px;border:1px solid #dfe7df;border-radius:8px;background:#fff;padding:0 9px}
+.soko-directory-filters label input{border:0;padding-left:0}
+.soko-directory-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.soko-coop-card{overflow:hidden;border:2px dotted #34a36a;border-radius:14px;background:#fff;box-shadow:0 8px 22px #213b2a08;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.soko-coop-card:hover{transform:translateY(-4px);border-color:#28734f;box-shadow:0 14px 28px #213b2a14}
+.soko-coop-cover{height:118px;position:relative;background:linear-gradient(135deg,#17342acc,#91b58255),url('https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=900&q=82') center/cover}
+.soko-verified{display:inline-flex;align-items:center;gap:5px;position:absolute;left:12px;top:12px;border-radius:20px;background:#fff;color:#28734f;padding:7px 9px;font-size:9px;font-weight:850}
+.soko-category{position:absolute;top:12px;right:12px;border-radius:20px;background:#17342acc;color:#fff;padding:7px 9px;font-size:9px}
+.soko-coop-content{padding:16px}
+.soko-coop-content h2{margin:0 0 7px;font:850 17px 'Manrope',sans-serif}
+.soko-coop-registration{margin:0 0 6px;color:#28734f;font-size:10px;font-weight:800}
+.soko-coop-location{display:flex;align-items:center;gap:5px;color:#718078;font-size:10px}
+.soko-coop-activities{margin:10px 0;color:#65766d;font-size:10px;line-height:1.55}
+.soko-coop-activities strong{color:#19332a}
+.soko-coop-crops{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
+.soko-coop-crops span{padding:5px 7px;border-radius:7px;background:#f1f5ef;color:#66805d;font-size:9px}
+.soko-coop-leader{display:grid;grid-template-columns:1fr auto;gap:3px;padding:10px;border:1px solid #edf1ed;border-radius:9px}
+.soko-coop-leader strong{font-size:11px}
+.soko-coop-leader span,.soko-coop-leader small{grid-column:1;color:#87968e;font-size:9px}
+.soko-coop-leader img{grid-row:1/3;grid-column:2;width:70px;height:38px;object-fit:contain}
+.soko-coop-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
+.soko-coop-footer>span{display:flex;align-items:center;gap:5px;color:#87968e;font-size:9px}
+.soko-directory-pagination{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:22px;color:#718078;font-size:11px}
+.soko-directory-pagination nav{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px}
+.soko-directory-pagination button{min-width:36px;height:36px;border:1px solid #dfe7df;border-radius:8px;background:#fff;color:#28734f;font-size:10px;font-weight:800;cursor:pointer}
+.soko-directory-pagination button.active{border-color:#28734f;background:#28734f;color:#fff}
+.soko-directory-pagination button:disabled{opacity:.45;cursor:not-allowed}
+.soko-card-action{border:0;background:#edf6ef;color:#28734f}
+.soko-modal-backdrop{position:fixed;z-index:100;inset:0;display:grid;place-items:center;padding:20px;background:#17342a66}
+.soko-modal{width:min(620px,100%);max-height:90vh;overflow:auto;border-radius:14px;background:#fff;box-shadow:0 24px 70px #17342a35}
+.soko-modal-header{display:flex;justify-content:space-between;padding:18px 20px;border-bottom:1px solid #edf1ed}
+.soko-modal-header span{color:#91a197;font-size:9px;font-weight:850}
+.soko-modal-header h2{margin:5px 0 0;font:850 18px 'Manrope',sans-serif}
+.soko-modal-header button{width:34px;height:34px;border:0;border-radius:8px;background:#f3f6f2;color:#718078;font-size:20px}
+.soko-modal-rules{max-height:300px;overflow:auto;margin:18px 20px;padding:16px;border:1px solid #edf1ed;border-radius:10px;background:#fafcf9}
+.soko-modal-rules h3{margin:0 0 8px;font-size:13px}
+.soko-modal-rules p{margin:0;color:#718078;font-size:12px;line-height:1.7}
+.soko-modal-accept{display:flex;align-items:flex-start;gap:8px;margin:0 20px;color:#40564a;font-size:11px}
+.soko-modal-accept input{accent-color:#28734f}
+.soko-modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;padding:16px 20px;border-top:1px solid #edf1ed}
+.soko-workspace-heading{align-items:center}
+.soko-workspace-heading>div>span{display:flex;align-items:center;gap:5px;color:#87968e;font-size:10px}
+.soko-workspace-total{display:flex;align-items:center;gap:9px;padding:12px 14px;border:1px solid #e5ece5;border-radius:10px;background:#fff}
+.soko-workspace-total>span{display:grid;color:#87968e;font-size:9px}
+.soko-workspace-total strong{color:#19332a;font:850 20px 'Manrope',sans-serif}
+.soko-harvest-widget{display:grid;grid-template-columns:1.3fr repeat(3,.8fr);gap:10px;margin-bottom:14px;padding:18px;border:1px solid #dbe8dc;border-radius:14px;background:linear-gradient(135deg,#edf5e9,#fff)}
+.soko-harvest-title{display:flex;align-items:center;gap:10px}
+.soko-harvest-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:11px;background:#28734f;color:#fff}
+.soko-harvest-title span{color:#87968e;font-size:9px}
+.soko-harvest-title h2{margin:3px 0 0;font:850 15px 'Manrope',sans-serif}
+.soko-harvest-widget label{display:grid;gap:6px;color:#40564a;font-size:9px;font-weight:800}
+.soko-harvest-widget input,.soko-harvest-widget select{width:100%;min-height:40px;border:1px solid #dfe7df;border-radius:8px;background:#fff;padding:9px 10px;color:#19332a}
+.soko-bag-counter{display:grid;grid-template-columns:36px 1fr 36px;height:40px;border:1px solid #dfe7df;border-radius:8px;background:#fff}
+.soko-bag-counter button{border:0;background:#edf6ef;color:#28734f;font-size:17px}
+.soko-bag-counter strong{display:grid;place-items:center}
+.soko-bag-quick{display:flex;align-items:flex-end;gap:5px}
+.soko-bag-quick button{height:40px;border:1px solid #cfe0d2;border-radius:8px;background:#fff;color:#28734f;font-size:10px}
+.soko-harvest-wide{grid-column:1/4}
+.soko-harvest-submit{align-self:end}
+.soko-ledger,.soko-opportunities,.soko-progress{margin-top:14px;padding:20px;border:1px solid #e5ece5;border-radius:14px;background:#fff}
+.soko-panel-heading{align-items:center}
+.soko-panel-heading h2{margin:0;font:850 18px 'Manrope',sans-serif}
+.soko-live{display:flex;align-items:center;gap:6px;color:#87968e;font-size:9px}
+.soko-live span{width:7px;height:7px;border-radius:50%;background:#4da66d;box-shadow:0 0 0 4px #dff1e4}
+.soko-table-wrap{overflow-x:auto}
+.soko-table-wrap table{width:100%;border-collapse:collapse;min-width:700px}
+.soko-table-wrap th{padding:10px;border-bottom:1px solid #edf1ed;color:#91a197;text-align:left;font-size:9px}
+.soko-table-wrap td{padding:12px 10px;border-bottom:1px solid #f1f4f1;font-size:10px}
+.soko-payment-state{padding:6px 8px;border-radius:20px;background:#edf6ef;color:#28734f;font-size:9px}
+.soko-opportunity-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.soko-opportunity-grid article{position:relative;padding:14px;border:1px solid #e5ece5;border-radius:11px}
+.soko-rank{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:#edf5e9;color:#28734f;font-size:9px;font-weight:850}
+.soko-market-source{display:block;margin-top:8px;color:#91a197;font-size:7px}
+.soko-opportunity-grid h3{margin:9px 0 3px;font:850 14px 'Manrope',sans-serif}
+.soko-opportunity-grid article>p{color:#87968e;font-size:8px}
+.soko-opportunity-grid dl{margin:12px 0}
+.soko-opportunity-grid dl div{display:flex;justify-content:space-between;gap:5px;padding:6px 0;border-bottom:1px solid #f0f3f0}
+.soko-opportunity-grid dt{color:#87968e;font-size:8px}
+.soko-opportunity-grid dd{margin:0;text-align:right;font-size:8px;font-weight:850}
+.soko-payout{display:grid;gap:4px;padding:8px;border-radius:8px;background:#edf6ef}
+.soko-payout span{color:#87968e;font-size:7px}
+.soko-payout strong{font-size:9px}
+.soko-stepper{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.soko-stepper div{display:flex;align-items:center;gap:7px;padding:10px;border:1px solid #edf1ed;border-radius:9px;color:#87968e;font-size:9px}
+.soko-stepper div span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#edf1ed;font-size:9px}
+.soko-stepper div.active{border-color:#bdd5c0;background:#edf6ef;color:#28734f}
+.soko-stepper div.active span{background:#28734f;color:#fff}
+@media(max-width:1050px){.soko-directory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.soko-directory-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.soko-directory-filters label{grid-column:1/-1}.soko-harvest-widget{grid-template-columns:repeat(2,minmax(0,1fr))}.soko-harvest-wide{grid-column:1/-1}.soko-harvest-submit{grid-column:1/-1}.soko-opportunity-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.soko-directory-heading,.soko-workspace-heading{align-items:flex-start;flex-direction:column}.soko-directory-filters{grid-template-columns:1fr}.soko-directory-filters label{grid-column:auto}.soko-directory-grid{grid-template-columns:1fr}.soko-directory-pagination{align-items:flex-start;flex-direction:column}.soko-directory-pagination nav{justify-content:flex-start}.soko-modal-actions{flex-direction:column-reverse}.soko-modal-actions button{width:100%}.soko-harvest-widget{grid-template-columns:1fr}.soko-harvest-wide,.soko-harvest-submit{grid-column:auto}.soko-bag-quick{flex-wrap:wrap}.soko-opportunity-grid{grid-template-columns:1fr}.soko-stepper{grid-template-columns:1fr 1fr}.soko-workspace-heading{gap:10px}.soko-workspace-total{width:100%}}

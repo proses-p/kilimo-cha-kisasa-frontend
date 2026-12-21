@@ -10,7 +10,7 @@ import '../pages/Dashboard.css';
 
 const navItems = [
     { label: 'Dashboard', icon: LayoutDashboard, action: 'dashboard' },
-    { label: 'Soko la Wakulima', icon: Store, action: 'marketplace' },
+    { label: 'Soko la Wakulima', icon: Store, action: 'cooperative-market' },
     { label: 'Kijiwe cha Wakulima', icon: MessageCircle, action: 'kijiwe' },
     { label: 'My Farms', icon: Tractor, action: 'farms' },
     { label: 'Crops', icon: Sprout, action: 'crops', soon: true },
@@ -35,6 +35,7 @@ export default function DashboardLayout({
         if (action === 'farms') navigate('/farms');
         if (action === 'dashboard') navigate('/dashboard');
         if (action === 'marketplace') navigate('/dashboard/marketplace');
+        if (action === 'cooperative-market') navigate('/dashboard/soko-ushirika');
         if (action === 'kijiwe') navigate('/kijiwe');
         if (action === 'weather') navigate('/weather');
         if (action === 'assistant') navigate('/ai-assistant');

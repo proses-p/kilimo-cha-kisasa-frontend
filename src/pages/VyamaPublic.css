@@ -1,0 +1,60 @@
+.vyama-public{min-height:100vh;background:#f7faf7;color:#19332a;font-family:'DM Sans',sans-serif}
+.vyama-public-header{height:76px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(20px,6vw,80px);position:relative;z-index:20;border-bottom:1px solid #e7ece7;background:#fff}
+.vyama-public-brand{display:flex;align-items:center;gap:9px;color:#19332a;text-decoration:none}
+.vyama-public-brand>span{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#28734f;color:#fff}
+.vyama-public-brand b{font:800 16px 'Manrope',sans-serif}
+.vyama-public-header nav{display:flex;align-items:center;gap:20px}
+.vyama-public-header nav a{color:#65766d;text-decoration:none;font-size:12px;font-weight:700}
+.vyama-public-primary{display:inline-flex!important;align-items:center;justify-content:center;min-height:42px;border:0;border-radius:8px;background:#28734f!important;color:#fff!important;padding:0 13px;cursor:pointer;text-decoration:none}
+.vyama-public-menu{display:none;border:0;background:none;color:#19332a}
+.vyama-public-hero{padding:70px clamp(20px,8vw,110px);background:linear-gradient(135deg,#edf5e7,#dde8cc)}
+.vyama-public-hero p{margin:0 0 12px;color:#668160;font-size:10px;font-weight:850;letter-spacing:1.5px}
+.vyama-public-hero h1{margin:0;font:850 clamp(38px,5vw,62px)/1.05 'Manrope',sans-serif;letter-spacing:-3px}
+.vyama-public-hero h1 em{color:#28734f;font-style:normal}
+.vyama-public-hero>span{display:block;max-width:650px;margin-top:18px;color:#65756d;font-size:14px;line-height:1.7}
+.vyama-public-directory{padding:50px clamp(20px,6vw,80px)}
+.vyama-public-toolbar{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:18px}
+.vyama-public-toolbar p{margin:0 0 7px;color:#96a49c;font-size:9px;font-weight:850;letter-spacing:1.4px}
+.vyama-public-toolbar h2{margin:0;font:850 28px 'Manrope',sans-serif}
+.vyama-public-toolbar button{display:flex;align-items:center;gap:7px;min-height:42px;border:1px solid #cfe0d2;border-radius:8px;background:#edf6ef;color:#28734f;padding:0 13px;font-weight:800}
+.vyama-public-status,.vyama-public-error{padding:11px 13px;border-radius:8px;font-size:11px}
+.vyama-public-status{background:#edf6ef;color:#28734f}
+.vyama-public-error{background:#fef2f2;color:#b42318}
+.vyama-public-filters{display:grid;grid-template-columns:1.5fr repeat(4,.75fr) auto;gap:8px;margin-bottom:18px}
+.vyama-public-filters input{width:100%;min-height:42px;border:1px solid #dfe7df;border-radius:8px;background:#fff;padding:9px 10px}
+.vyama-public-filters label{display:flex;align-items:center;gap:7px;border:1px solid #dfe7df;border-radius:8px;background:#fff;padding:0 9px}
+.vyama-public-filters label input{border:0;padding-left:0}
+.vyama-public-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.vyama-public-grid article{overflow:hidden;border:2px dotted #34a36a;border-radius:14px;background:#fff;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.vyama-public-grid article:hover{transform:translateY(-4px);border-color:#28734f;box-shadow:0 14px 28px #17342a16}
+.vyama-public-card-cover{height:116px;position:relative;background:linear-gradient(135deg,#17342acc,#91b58255),url('https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=900&q=82') center/cover}
+.vyama-public-card-cover span{display:flex;align-items:center;gap:5px;position:absolute;left:12px;top:12px;border-radius:20px;background:#fff;color:#28734f;padding:7px 9px;font-size:9px;font-weight:850}
+.vyama-public-card-cover b{position:absolute;right:12px;top:12px;border-radius:20px;background:#17342acc;color:#fff;padding:7px 9px;font-size:9px}
+.vyama-public-card-body{padding:16px}
+.vyama-public-card-body h3{margin:0 0 7px;font:850 17px 'Manrope',sans-serif}
+.vyama-public-registration{margin:0 0 6px;color:#28734f;font-size:10px;font-weight:800}
+.vyama-public-location{display:flex;align-items:center;gap:5px;color:#718078;font-size:10px}
+.vyama-public-activities{margin:10px 0;color:#65766d;font-size:10px;line-height:1.55}
+.vyama-public-activities strong{color:#19332a}
+.vyama-public-crops{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
+.vyama-public-crops span{padding:5px 7px;border-radius:7px;background:#f1f5ef;color:#66805d;font-size:9px}
+.vyama-public-leader{display:grid;gap:3px;padding:10px;border:1px solid #edf1ed;border-radius:9px}
+.vyama-public-leader strong{font-size:11px}
+.vyama-public-leader span{color:#87968e;font-size:9px}
+.vyama-public-leader small{color:#87968e;font-size:9px}
+.vyama-public-leader img{width:90px;height:40px;object-fit:contain}
+.vyama-public-card-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
+.vyama-public-card-footer>span{display:flex;align-items:center;gap:5px;color:#87968e;font-size:9px}
+.vyama-public-card-footer a{color:#28734f;text-decoration:none;font-size:10px;font-weight:850}
+.vyama-public-empty{text-align:center;padding:50px 20px;color:#87968e}
+.vyama-public-empty h3{margin:10px 0 5px;color:#19332a}
+.vyama-public-empty p{font-size:12px}
+.vyama-public-pagination{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:22px;color:#718078;font-size:11px}
+.vyama-public-pagination nav{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px}
+.vyama-public-pagination button{min-width:36px;height:36px;border:1px solid #dfe7df;border-radius:8px;background:#fff;color:#28734f;font-size:10px;font-weight:800;cursor:pointer}
+.vyama-public-pagination button.active{border-color:#28734f;background:#28734f;color:#fff}
+.vyama-public-pagination button:disabled{opacity:.45;cursor:not-allowed}
+.vyama-public-spin{animation:vyama-spin .8s linear infinite}
+@keyframes vyama-spin{to{transform:rotate(360deg)}}
+@media(max-width:900px){.vyama-public-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vyama-public-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.vyama-public-filters label{grid-column:1/-1}}
+@media(max-width:700px){.vyama-public-header{height:68px;padding:0 16px}.vyama-public-menu{display:grid}.vyama-public-header nav{display:none;position:absolute;left:12px;right:12px;top:62px;flex-direction:column;align-items:stretch;gap:0;padding:10px;border:1px solid #e5ece5;border-radius:12px;background:#fff;box-shadow:0 18px 40px #17342a22}.vyama-public-header nav.open{display:flex}.vyama-public-header nav a{padding:12px}.vyama-public-hero{padding:42px 18px}.vyama-public-hero h1{font-size:40px;letter-spacing:-2px}.vyama-public-directory{padding:38px 16px}.vyama-public-toolbar{align-items:flex-start;flex-direction:column}.vyama-public-filters{grid-template-columns:1fr}.vyama-public-filters label{grid-column:auto}.vyama-public-grid{grid-template-columns:1fr}.vyama-public-pagination{align-items:flex-start;flex-direction:column}.vyama-public-pagination nav{justify-content:flex-start}}
