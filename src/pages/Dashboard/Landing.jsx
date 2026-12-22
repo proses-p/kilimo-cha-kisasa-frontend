@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Bot, Check, ChevronRight, CloudSun, Leaf, Menu, MessageCircle, Play, Sprout, Sun, TrendingUp, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import api from '../../api/axios';
 import '../../index.css';
 
 const features = [
@@ -17,12 +18,48 @@ const steps = [['01', 'Set up your farm', 'Add your location, crops, and what ma
 
 export default function Landing() {
   const [open, setOpen] = useState(false); const [email, setEmail] = useState(''); const [subscribed, setSubscribed] = useState(false);
+  const [heroWeather, setHeroWeather] = useState({ location_name: 'Morogoro', temperature_c: null, condition: 'Inapakia hali ya hewa...' });
+  const [heroMetric, setHeroMetric] = useState({ label: 'Vyama vilivyosajiliwa', value: null });
   useEffect(() => { const observer = new IntersectionObserver((entries) => entries.forEach((entry) => entry.isIntersecting && entry.target.classList.add('is-visible')), { threshold: .12 }); document.querySelectorAll('.reveal').forEach((el) => observer.observe(el)); return () => observer.disconnect(); }, []);
+  useEffect(() => {
+    const loadWeather = async (latitude, longitude) => {
+      try {
+        const response = await api.get('/public/hero-weather', {
+          params: latitude != null && longitude != null ? { latitude, longitude } : {},
+        });
+        setHeroWeather(response.data?.data || { location_name: 'Morogoro', temperature_c: null, condition: 'Hali ya hewa haipatikani' });
+      } catch {
+        setHeroWeather({ location_name: 'Morogoro', temperature_c: null, condition: 'Hali ya hewa haipatikani' });
+      }
+    };
+    const loadPlatformMetric = async () => {
+      try {
+        const response = await api.get('/cooperative-market/stats');
+        const stats = response.data?.data;
+        const cooperativeCount = Number(stats?.verified_cooperatives || 0);
+        setHeroMetric(cooperativeCount > 0
+          ? { label: 'Vyama vilivyosajiliwa', value: cooperativeCount.toLocaleString('sw-TZ') }
+          : { label: 'Vyama vitakavyoanza', value: null });
+      } catch {
+        setHeroMetric({ label: 'Vyama vilivyosajiliwa', value: null });
+      }
+    };
+    loadPlatformMetric();
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => loadWeather(position.coords.latitude, position.coords.longitude),
+        () => loadWeather(),
+        { enableHighAccuracy: false, timeout: 7000, maximumAge: 900000 },
+      );
+    } else {
+      loadWeather();
+    }
+  }, []);
   const subscribe = (event) => { event.preventDefault(); if (email.trim()) { setSubscribed(true); setEmail(''); } };
   return <div className="landing-page">
     <header className="site-header"><Link to="/" className="brand"><span className="brand-mark"><Leaf size={19} /></span><span>Kilimo<span>Cha Kisasa</span></span></Link><button className="mobile-menu" onClick={() => setOpen(!open)} aria-label="Toggle navigation">{open ? <X /> : <Menu />}</button><nav className={`main-nav ${open ? 'open' : ''}`}><Link className="nav-market-link" to="/soko-na-fursa" onClick={() => setOpen(false)}>Soko &amp; Fursa <span className="nav-live-dot" /> <small>LIVE</small></Link><Link className="nav-market-link" to="/soko-la-wakulima" onClick={() => setOpen(false)}>Soko la Wakulima</Link><Link className="nav-market-link" to="/vyama" onClick={() => setOpen(false)}>Vyama vya Ushirika</Link><Link className="nav-login" to="/login">Log in</Link><Link className="button button-small" to="/register">Start growing <ArrowRight size={15} /></Link></nav></header>
     <main>
-      <section className="hero section-shell"><div className="hero-copy reveal"><p className="eyebrow"><span /> The smarter way to farm</p><h1>Grow more with <em>clarity.</em></h1><p className="hero-description">Practical intelligence for every season. Kilimo Cha Kisasa helps farmers make better decisions from the soil up.</p><div className="hero-actions"><Link className="button" to="/register">Start growing today <ArrowRight size={17} /></Link><a className="play-link" href="#how"><span><Play size={14} fill="currentColor" /></span> See how it works</a></div><div className="hero-proof"><div className="avatar-stack"><span>JM</span><span>AN</span><span>MK</span><b>+</b></div><p><strong>2,400+</strong> farmers growing smarter</p></div></div><div className="hero-visual reveal reveal-delay-2"><div className="hero-image"><img src="https://images.unsplash.com/photo-1592982537447-6f2a6a0a7f0d?auto=format&fit=crop&w=1400&q=90" alt="Farmer inspecting young plants" /></div><div className="hero-badge badge-weather"><span className="badge-icon sun-icon"><Sun size={17} /></span><div><small>Today in Morogoro</small><strong>24° <i>Partly cloudy</i></strong></div></div><div className="hero-badge badge-yield"><span className="badge-icon leaf-icon"><Sprout size={17} /></span><div><small>Yield forecast</small><strong>+18.4% <i>this season</i></strong></div></div><span className="visual-stamp">EST. <strong>2024</strong><br />Farm smarter</span></div></section>
+      <section className="hero section-shell"><div className="hero-copy reveal"><p className="eyebrow"><span /> The smarter way to farm</p><h1>Grow more with <em>clarity.</em></h1><p className="hero-description">Practical intelligence for every season. Kilimo Cha Kisasa helps farmers make better decisions from the soil up.</p><div className="hero-actions"><Link className="button" to="/register">Start growing today <ArrowRight size={17} /></Link><a className="play-link" href="#how"><span><Play size={14} fill="currentColor" /></span> See how it works</a></div><div className="hero-proof"><div className="avatar-stack"><span>JM</span><span>AN</span><span>MK</span><b>+</b></div><p><strong>2,400+</strong> farmers growing smarter</p></div></div><div className="hero-visual reveal reveal-delay-2"><div className="hero-image hero-crop-scan"><img src="https://images.unsplash.com/photo-1605000797499-95a51c5269ae?auto=format&fit=crop&w=1400&q=90" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = 'https://images.unsplash.com/photo-1592982537447-6f2a6a0a7f0d?auto=format&fit=crop&w=1400&q=90'; }} alt="African farmer using a smartphone to inspect crop leaves" /><div className="hero-scan-frame" aria-hidden="true"><span /><span /><span /><span /></div><div className="hero-ai-scan" aria-label="AI crop scanning preview"><span className="hero-ai-pulse"><Bot size={15} /></span><div><small>UCHANGUZI WA AI</small><strong>Majani yanachanganuliwa</strong><em>Chagua picha halisi ya shamba</em></div></div></div><div className="hero-badge badge-weather"><span className="badge-icon sun-icon"><Sun size={17} /></span><div><small>Hali ya hewa · {heroWeather.location_name}</small><strong>{heroWeather.temperature_c != null ? `${Math.round(heroWeather.temperature_c)}°C` : '—'} <i>{heroWeather.condition}</i></strong></div></div><div className="hero-badge badge-yield"><span className="badge-icon leaf-icon"><Sprout size={17} /></span><div><small>Data ya jukwaa</small><strong>{heroMetric.value != null ? heroMetric.value : '—'} <i>{heroMetric.label}</i></strong></div></div><span className="visual-stamp">LIVE <strong>DATA</strong><br />Kilimo cha kisasa</span></div></section>
       <section className="trust-strip"><p>Built for the people who feed us</p><div><span>FARMERS FIRST</span><span>DATA WITH PURPOSE</span><span>ROOTED IN AFRICA</span><span>BETTER HARVESTS</span></div></section>
       <section className="section-shell why-section" id="why"><div className="section-intro reveal"><p className="eyebrow"><span /> Why Kilimo Cha Kisasa?</p><h2>Farming is hard.<br /><em>Decisions shouldn't be.</em></h2></div><div className="why-grid"><div className="why-photo reveal"><img src="https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=1100&q=85" alt="Hands caring for a healthy crop" /><div className="photo-caption"><span>01</span><p>Small choices<br /><strong>create big harvests.</strong></p></div></div><div className="why-content reveal reveal-delay-1"><p>From unpredictable weather to changing markets, every growing season asks a lot of you. We bring the right information together, so you can spend less time guessing and more time growing.</p><div className="mini-stat"><strong>78%</strong><span>of farmers say better information changes how they farm.</span></div><Link className="text-link" to="/register">Meet your new farm companion <ArrowRight size={16} /></Link></div></div></section>
       <section className="feature-band" id="features"><div className="section-shell"><div className="section-intro centered reveal"><p className="eyebrow"><span /> One platform, more possibility</p><h2>Everything your farm<br /><em>needs to move forward.</em></h2></div><div className="feature-grid">{features.map(([Icon, title, text], i) => <article className={`feature-card reveal reveal-delay-${i + 1}`} key={title}><div className="feature-icon"><Icon size={22} /></div><span className="card-number">0{i + 1}</span><h3>{title}</h3><p>{text}</p><a href="#how" aria-label={title}><ChevronRight size={17} /></a></article>)}</div></div></section>

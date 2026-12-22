@@ -1,7 +1,9 @@
 import api from '../api/axios';
 
-export async function fetchSokoWorkspace(cooperativeId) {
-  const response = await api.get(`/cooperatives/${cooperativeId}/soko/workspace`);
+export async function fetchSokoWorkspace(cooperativeId, crop) {
+  const response = await api.get(`/cooperatives/${cooperativeId}/soko/workspace`, {
+    params: crop ? { crop } : undefined,
+  });
   return response.data.data;
 }
 

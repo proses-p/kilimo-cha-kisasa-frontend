@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, BadgeCheck, BarChart3, Camera, Leaf, Mail, MapPin, Menu, MessageCircle, Package, ShieldCheck, Store, TrendingUp, Users, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import api from '../api/axios';
 import { fetchMarketplaceListings, fetchPublicMarketplaceStats } from '../services/cooperativeMarketplaceService';
 import './SokoLaWakulima.css';
 
@@ -16,18 +17,82 @@ const stories = [
     image: 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=1400&q=88',
   },
   {
-    title: 'Malipo yanayoweza kufuatiliwa',
-    text: 'Kila mwanachama anaweza kuona mchango wake na hatua ya mauzo.',
-    image: 'https://images.unsplash.com/photo-1592982537447-6f2a6a0a7f0d?auto=format&fit=crop&w=1400&q=88',
+    title: 'Uchambuzi wa mavuno kwa AI',
+    text: 'Taarifa za masoko husaidia vikundi kupanga mauzo na kufuatilia thamani ya mazao.',
+    image: 'https://images.unsplash.com/photo-1551754655-cd27e38d2076?auto=format&fit=crop&w=1400&q=88',
   },
 ];
 
-const cropImages = {
-  mahindi: 'https://images.unsplash.com/photo-1551754655-cd27e38d2076?auto=format&fit=crop&w=900&q=86',
-  mpunga: 'https://images.unsplash.com/photo-1536304993881-ff6e9eefa2a6?auto=format&fit=crop&w=900&q=86',
-  maharage: 'https://images.unsplash.com/photo-1585996744266-cb2f18a9f5d2?auto=format&fit=crop&w=900&q=86',
-  kahawa: 'https://images.unsplash.com/photo-1447933601403-0c6688de566e?auto=format&fit=crop&w=900&q=86',
-};
+const fallbackCropCatalog = ['Mahindi', 'Mpunga', 'Maharage', 'Alizeti', 'Kahawa'];
+
+function cropLabel(crop) {
+  const normalized = String(crop || '').trim().toLowerCase();
+  const knownCrops = {
+    maize: 'Mahindi',
+    corn: 'Mahindi',
+    mahindi: 'Mahindi',
+    rice: 'Mpunga',
+    paddy: 'Mpunga',
+    mpunga: 'Mpunga',
+    bean: 'Maharage',
+    beans: 'Maharage',
+    maharage: 'Maharage',
+    sunflower: 'Alizeti',
+    alizeti: 'Alizeti',
+    coffee: 'Kahawa',
+    kahawa: 'Kahawa',
+  };
+  return knownCrops[normalized] || String(crop || 'Zao').replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function demandStatus(market) {
+  const supply = String(market.supply_status || '').toLowerCase();
+  if (supply.includes('uhaba') || supply.includes('scarcity') || supply.includes('shortage')) {
+    return { label: 'Uhitaji Mkubwa', type: 'demand' };
+  }
+  const currentPrice = Number(market.price_per_kg);
+  const previousPrice = Number(market.previous_price_per_kg);
+  if (previousPrice > 0 && currentPrice > previousPrice) {
+    return { label: 'Bei Imepanda', type: 'rising' };
+  }
+  return { label: 'Uhitaji Mkubwa', type: 'demand' };
+}
+
+function buildPriceCrops(rows) {
+  const crops = new Map();
+  rows.forEach((row) => {
+    const crop = cropLabel(row.crop);
+    const price = Number(row.price_per_kg);
+    if (!crop || !Number.isFinite(price) || price <= 0) return;
+    const entry = crops.get(crop) || { crop, markets: [] };
+    entry.markets.push({ ...row, price_per_kg: price });
+    crops.set(crop, entry);
+  });
+
+  return [...crops.values()]
+    .map(({ crop, markets }) => {
+      const topMarketByRegion = new Map();
+      markets.forEach((market) => {
+        const current = topMarketByRegion.get(market.region);
+        if (!current || market.price_per_kg > current.price_per_kg) {
+          topMarketByRegion.set(market.region, market);
+        }
+      });
+      const sortedMarkets = [...topMarketByRegion.values()]
+        .sort((left, right) => right.price_per_kg - left.price_per_kg);
+      const topMarket = sortedMarkets[0] || markets[0];
+      return {
+        crop,
+        hasPrice: true,
+        pricePerKg: topMarket.price_per_kg,
+        priceDate: topMarket.price_date,
+        status: demandStatus(topMarket),
+        regions: [...new Set(sortedMarkets.map((market) => market.region).filter(Boolean))].slice(0, 3),
+      };
+    })
+    .sort((left, right) => right.pricePerKg - left.pricePerKg)
+    .slice(0, 5);
+}
 
 function Counter({ value }) {
   const [shown, setShown] = useState(0);
@@ -56,13 +121,21 @@ export default function SokoLaWakulima() {
   const [storyIndex, setStoryIndex] = useState(0);
   const [stats, setStats] = useState(null);
   const [listings, setListings] = useState([]);
+  const [marketCrops, setMarketCrops] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    Promise.allSettled([fetchPublicMarketplaceStats(), fetchMarketplaceListings()])
-      .then(([statsResult, listingsResult]) => {
+    Promise.allSettled([
+      fetchPublicMarketplaceStats(),
+      fetchMarketplaceListings(),
+      api.get('/market-prices'),
+    ])
+      .then(([statsResult, listingsResult, pricesResult]) => {
         if (statsResult.status === 'fulfilled') setStats(statsResult.value);
         if (listingsResult.status === 'fulfilled') setListings(listingsResult.value.data || []);
+        if (pricesResult.status === 'fulfilled') {
+          setMarketCrops(buildPriceCrops(pricesResult.value.data?.data || []));
+        }
       })
       .finally(() => setLoading(false));
   }, []);
@@ -73,9 +146,23 @@ export default function SokoLaWakulima() {
   }, []);
 
   const story = stories[storyIndex];
-  const topCrops = stats?.top_crops || [];
-  const cropImage = (crop) => cropImages[Object.keys(cropImages).find((key) => String(crop).toLowerCase().includes(key))] || 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=900&q=86';
-
+  const inventoryFallback = (stats?.top_crops || []).slice(0, 5).map((item) => ({
+    crop: cropLabel(item.crop),
+    hasPrice: false,
+    availableQuantity: Number(item.available_quantity || 0),
+    status: { label: 'Bei inasubiri', type: 'pending' },
+    regions: [],
+  }));
+  const topCrops = marketCrops.length
+    ? marketCrops
+    : inventoryFallback.length
+      ? inventoryFallback
+      : fallbackCropCatalog.map((crop) => ({
+        crop,
+        hasPrice: false,
+        status: { label: 'Bei inasubiri', type: 'pending' },
+        regions: [],
+      }));
   return <main className="soko-public">
     <header className="soko-public-header">
       <Link className="soko-public-brand" to="/" aria-label="Kilimo Cha Kisasa"><span><Leaf size={18} /></span><b>Kilimo Cha Kisasa</b></Link>
@@ -102,7 +189,15 @@ export default function SokoLaWakulima() {
       </div>
       <div className="soko-public-story" aria-live="polite">
         <div className="soko-public-story-image" key={storyIndex}>
-          <img src={story.image} alt={story.title} />
+          <img
+            src={story.image}
+            alt={story.title}
+            onError={(event) => {
+              const fallback = 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=1400&q=88';
+              if (event.currentTarget.src === fallback) event.currentTarget.style.display = 'none';
+              else event.currentTarget.src = fallback;
+            }}
+          />
           <div className="soko-public-story-gradient" />
           <span>Umoja wa wakulima</span>
           <div className="soko-public-story-copy"><h2>{story.title}</h2><p>{story.text}</p></div>
@@ -139,8 +234,28 @@ export default function SokoLaWakulima() {
     </section>
 
     <section className="soko-public-section soko-public-crops" id="mazao">
-      <div className="soko-public-section-heading"><div><p className="soko-public-kicker">Mwenendo wa bidhaa</p><h2>Bidhaa zinazohitajika<br /><em>kwa sasa.</em></h2></div><Link to="/dashboard/soko-ushirika">Fungua Soko la Wakulima <ArrowRight size={15} /></Link></div>
-      {loading ? <div className="soko-public-empty">Inapakia mazao...</div> : topCrops.length === 0 ? <div className="soko-public-empty"><Package size={30} /><h3>Hakuna bidhaa zilizo na hesabu iliyothibitishwa</h3><p>Orodha ya mazao itajengwa kutoka kwa hesabu halisi ya vyama.</p></div> : <div className="soko-public-crop-grid">{topCrops.map((item, index) => <article key={item.crop} style={{ '--delay': `${index * 90}ms` }}><img src={cropImage(item.crop)} alt={item.crop} /><div><span>Hesabu inayopatikana</span><h3>{item.crop}</h3><p>{Number(item.available_quantity).toLocaleString('sw-TZ')} kg</p><small>Imejengwa kutoka kwa hesabu ya mfumo</small></div></article>)}</div>}
+      <div className="soko-public-section-heading"><div><p className="soko-public-kicker">Mwenendo wa bidhaa</p><h2>Bidhaa zinazohitajika<br /><em>kwa sasa.</em></h2></div><Link to="/vyama">Kusanya Kupitia Kikundi <ArrowRight size={15} /></Link></div>
+      {loading ? <div className="soko-public-empty">Inapakia bei za masoko...</div> : <div className="soko-public-crop-grid">{topCrops.map((item, index) => {
+        const stepsFromRight = topCrops.length - index - 1;
+        const waveDelay = stepsFromRight === 0 ? 0 : -(4.2 - stepsFromRight * 0.45);
+        return <article key={item.crop} style={{ '--delay': `${index * 90}ms`, '--wave-delay': `${waveDelay}s` }}>
+        <span className={`soko-crop-demand-badge ${item.status.type}`}>{item.status.label}</span>
+        <div>
+          <span>{item.hasPrice ? 'Bei ya juu zaidi iliyorekodiwa' : 'Taarifa za soko'}</span>
+          <h3>{item.crop}</h3>
+          {item.hasPrice
+            ? <p>Tsh {Number(item.pricePerKg).toLocaleString('sw-TZ', { maximumFractionDigits: 0 })}/kg <small>· Tsh {(Number(item.pricePerKg) * 100).toLocaleString('sw-TZ', { maximumFractionDigits: 0 })}/gunia la 100kg</small></p>
+            : item.availableQuantity
+              ? <p>{item.availableQuantity.toLocaleString('sw-TZ')} kg inapatikana</p>
+              : <p>Bei inasubiri taarifa mpya</p>}
+          {item.regions.length > 0
+            ? <small>Mikoa inayolipa zaidi: {item.regions.join(', ')}</small>
+            : <small>Masoko yataonekana bei zikisasishwa</small>}
+          {item.priceDate && <small className="soko-crop-date">Tarehe ya bei: {item.priceDate}</small>}
+          <Link to="/vyama">Kusanya Kupitia Kikundi <ArrowRight size={13} /></Link>
+        </div>
+      </article>;
+      })}</div>}
     </section>
 
     <section className="soko-public-help" id="msaada">

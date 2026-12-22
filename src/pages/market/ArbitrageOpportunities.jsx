@@ -1,9 +1,10 @@
 import { ArrowDown, ArrowRight, BadgePercent, Database, MapPin, ShieldCheck, Sparkles } from 'lucide-react';
 import { calculateArbitrageOpportunities } from '../../utils/arbitrageEngine';
 import { formatTZS } from './tanzaniaMarketData';
+import PpmAdvisor from './PpmAdvisor';
 
-export default function ArbitrageOpportunities({ onCalculate, markets, source }) {
-  const opportunities = calculateArbitrageOpportunities(markets);
+export default function ArbitrageOpportunities({ onCalculate, markets, source, crop }) {
+  const opportunities = calculateArbitrageOpportunities(markets, crop);
   return <section className="opportunity-section market-shell" id="fursa">
     <div className="market-section-heading">
       <div><p className="market-eyebrow"><Sparkles size={14} /> Fursa za leo kwa vijana</p><h2>Fursa zinazolipa.<br /><em>Hatua inayofuata ni yako.</em></h2></div>
@@ -11,9 +12,10 @@ export default function ArbitrageOpportunities({ onCalculate, markets, source })
     </div>
     <div className="opportunity-source-badge" role="note">
       <Database size={13} />
-      <span>Data: Supabase Market Feed <span aria-hidden="true">•</span> Mwenendo wa Soko</span>
+      <span>Bei za Soko za Sasa <span aria-hidden="true">•</span> Mwenendo wa Soko</span>
       {source === 'baseline' && <small>Makadirio ya msingi</small>}
     </div>
+    <PpmAdvisor opportunities={opportunities} source={source} crop={crop} />
     <div className="opportunity-grid">
       {opportunities.map((deal, index) => <article className={`opportunity-card opportunity-card-${index + 1}`} key={deal.id}>
         <div className="opportunity-card-top"><span className="opportunity-rank">0{index + 1} · {deal.cropName}</span><span className="opportunity-rating"><Sparkles size={12} /> {deal.rating}</span></div>

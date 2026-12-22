@@ -21,7 +21,7 @@ function TickerItems({ markets }) {
 
 export default function MarketTicker({ markets, live }) {
   return <div className="market-ticker" aria-label="Bei elekezi ya mahindi kwa masoko mbalimbali">
-    <div className="ticker-label">{live && <span className="live-pulse" />} {live ? 'LIVE' : 'SUPABASE'} <b>MAHINDI</b></div>
+    <div className="ticker-label">{live && <span className="live-pulse" />} {live ? 'LIVE' : 'BEI ZA MWISHO'} <b>MAHINDI</b></div>
     <div className="ticker-window"><div className="ticker-track"><div className="ticker-group"><TickerItems markets={markets} /></div><div className="ticker-group" aria-hidden="true"><TickerItems markets={markets} /></div></div></div>
   </div>;
 }

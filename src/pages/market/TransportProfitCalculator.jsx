@@ -51,7 +51,7 @@ export default function TransportProfitCalculator({ crop, onCropChange, sourceId
   if (!source || !destination || !trade) {
     return <section className="calculator-section market-shell" id="kikokotoo">
       <div className="market-section-heading"><div><p className="market-eyebrow"><Scale size={14} /> Kikokotoo cha faida na usafirishaji</p><h2>Fanya hesabu.<br /><em>Safiri kwa uhakika.</em></h2></div></div>
-      <div className="opportunity-empty">Kikokotoo kitapatikana baada ya bei za masoko mawili kupakiwa kutoka Supabase.</div>
+      <div className="opportunity-empty">Kikokotoo kitapatikana baada ya bei za masoko mawili kupakiwa.</div>
     </section>;
   }
 

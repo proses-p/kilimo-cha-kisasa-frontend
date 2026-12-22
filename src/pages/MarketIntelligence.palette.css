@@ -923,3 +923,202 @@
     font-size: 6px;
   }
 }
+
+.market-page .ppm-advisor-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  align-items: stretch;
+  margin-top: 22px;
+  overflow: hidden;
+  border: 1px solid #bbd9c3;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #edf8ef 0%, #ffffff 54%, #f2f8ef 100%);
+  box-shadow: 0 18px 42px #17342b12;
+}
+
+.market-page .ppm-advisor-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 250px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 44%, #d7f5df 0, #c4ebd1 18%, transparent 43%),
+    linear-gradient(145deg, #dff3e4, #eef8f0);
+}
+
+.market-page .ppm-avatar-orbit {
+  position: absolute;
+  width: 138px;
+  height: 138px;
+  border: 1px solid #86bd95;
+  border-radius: 50%;
+  box-shadow: 0 0 28px #34a36a35, inset 0 0 18px #ffffffcc;
+  animation: ppm-orbit 7s linear infinite;
+}
+
+.market-page .ppm-avatar-orbit::before,
+.market-page .ppm-avatar-orbit::after {
+  content: "";
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #34a36a;
+  box-shadow: 0 0 14px #34a36a;
+}
+
+.market-page .ppm-avatar-orbit::before {
+  top: 13px;
+  right: 18px;
+}
+
+.market-page .ppm-avatar-orbit::after {
+  bottom: 18px;
+  left: 10px;
+}
+
+.market-page .ppm-avatar-core {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border: 1px solid #a9cfb1;
+  border-radius: 34px 34px 42px 42px;
+  color: #ffffff;
+  background: linear-gradient(145deg, #3d9861, #1f653d);
+  box-shadow:
+    0 18px 32px #17342b2e,
+    inset 8px 8px 18px #ffffff24,
+    inset -8px -8px 18px #14502e55;
+  animation: ppm-float 4.2s ease-in-out infinite;
+}
+
+.market-page .ppm-live-status {
+  position: absolute;
+  z-index: 3;
+  bottom: 16px;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 7px 9px;
+  border: 1px solid #b7d8bf;
+  border-radius: 999px;
+  color: #28734f;
+  background: #ffffffee;
+  box-shadow: 0 8px 18px #17342b12;
+  font-size: 8px;
+  font-weight: 850;
+}
+
+.market-page .ppm-live-status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34a36a;
+  box-shadow: 0 0 0 4px #34a36a24;
+  animation: mi-pulse 1.8s ease-in-out infinite;
+}
+
+.market-page .ppm-advisor-copy {
+  min-width: 0;
+  padding: 22px 24px 20px;
+}
+
+.market-page .ppm-advisor-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  color: #28734f;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+}
+
+.market-page .ppm-advisor-heading > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.market-page .ppm-advisor-heading button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #d9e8dc;
+  border-radius: 9px;
+  color: #28734f;
+  background: #ffffff;
+  cursor: pointer;
+  transition: transform .2s, box-shadow .2s;
+}
+
+.market-page .ppm-advisor-heading button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px #17342b12;
+}
+
+.market-page .ppm-message {
+  min-height: 150px;
+  color: #40564a;
+  font-size: 12px;
+  line-height: 1.75;
+}
+
+.market-page .ppm-message p {
+  margin: 0 0 7px;
+}
+
+.market-page .ppm-message strong {
+  color: #1f653d;
+}
+
+.market-page .ppm-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 3px;
+  vertical-align: -2px;
+  background: #28734f;
+  animation: ppm-cursor .7s steps(1) infinite;
+}
+
+@keyframes ppm-orbit {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes ppm-float {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-8px) rotate(1deg); }
+}
+
+@keyframes ppm-cursor {
+  50% { opacity: 0; }
+}
+
+@media (max-width: 700px) {
+  .market-page .ppm-advisor-card {
+    grid-template-columns: 1fr;
+  }
+
+  .market-page .ppm-advisor-avatar {
+    min-height: 220px;
+  }
+
+  .market-page .ppm-advisor-copy {
+    padding: 18px;
+  }
+
+  .market-page .ppm-message {
+    min-height: 210px;
+  }
+}

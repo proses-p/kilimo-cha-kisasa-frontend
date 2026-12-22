@@ -42,7 +42,7 @@ export default function PriceForecastChart({ crop, destinationId, markets }) {
   if (!destination) {
     return <section className="forecast-section market-shell" id="utabiri">
       <div className="market-section-heading"><div><p className="market-eyebrow"><Activity size={14} /> Utabiri wa bei · Siku 30</p><h2>Jiandae mapema.<br /><em>Soma mwelekeo wa soko.</em></h2></div></div>
-      <div className="opportunity-empty">Utabiri utaonekana baada ya bei za masoko kupakiwa kutoka Supabase.</div>
+      <div className="opportunity-empty">Utabiri utaonekana baada ya bei za masoko kupakiwa.</div>
     </section>;
   }
   const insight = destination.supply === 'Uhaba'
