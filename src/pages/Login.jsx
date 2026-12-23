@@ -26,9 +26,11 @@ export default function Login() {
       const role = (res.data.data.user?.role ?? res.data.data.role ?? '').toLowerCase();
       setShowSuccessToast(true);
       const requestedPath = location.state?.from;
-      const returnPath = typeof requestedPath === 'string' && requestedPath.startsWith('/') && !requestedPath.startsWith('//')
-        ? requestedPath
-        : role === 'admin' ? '/admin/dashboard' : '/dashboard';
+      const returnPath = role === 'collector'
+        ? '/collector'
+        : typeof requestedPath === 'string' && requestedPath.startsWith('/') && !requestedPath.startsWith('//')
+          ? requestedPath
+          : role === 'admin' ? '/admin/dashboard' : '/dashboard';
       setTimeout(() => navigate(returnPath), 3000);
     } catch (err) {
       setError(err.response?.data?.message || 'Server Error');

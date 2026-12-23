@@ -14,6 +14,29 @@ export async function fetchKijiwePosts(channel, isPremium = false) {
   };
 }
 
+export async function fetchKijiweCommunities() {
+  const response = await api.get('/kijiwe/communities');
+  return response.data?.data || [];
+}
+
+export async function fetchKijiweCommunityPosts(communityId) {
+  const response = await api.get(`/kijiwe/communities/${communityId}/posts`);
+  return {
+    posts: response.data?.data || [],
+    feature: response.data?.feature || { is_enabled: false, monthly_price_tzs: 2000 },
+  };
+}
+
+export async function joinKijiweCommunity(communityId) {
+  const response = await api.post(`/kijiwe/communities/${communityId}/join`);
+  return response.data?.data;
+}
+
+export async function fetchKijiweExperts() {
+  const response = await api.get('/kijiwe/experts');
+  return response.data?.data || [];
+}
+
 export async function createKijiwePost(payload) {
   const response = await api.post('/kijiwe/posts', payload);
   return response.data.data;
@@ -36,7 +59,7 @@ export async function bookAgronomistConsultation(payload) {
 
 export async function uploadKijiwePhoto(file) {
   if (!supabase) {
-    throw new Error('Supabase haijasanidiwa. Weka VITE_SUPABASE_URL na VITE_SUPABASE_ANON_KEY.');
+    throw new Error('Huduma ya kupakia picha haijawekwa. Jaribu tena baadaye.');
   }
   if (file.size > 5 * 1024 * 1024) {
     throw new Error('Picha isizidi 5MB.');
@@ -62,7 +85,7 @@ export async function uploadKijiwePhoto(file) {
 
   const { data } = supabase.storage.from('kijiwe-posts').getPublicUrl(path);
   if (!data?.publicUrl) {
-    throw new Error('Supabase Storage haikurudisha kiungo cha picha.');
+    throw new Error('Imeshindikana kupata kiungo cha picha iliyopakiwa.');
   }
   return data.publicUrl;
 }

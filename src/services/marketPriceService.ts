@@ -1,7 +1,6 @@
 import api from '../api/axios';
-import supabase from './supabaseClient';
 
-type SupabasePriceRow = {
+type ApiPriceRow = {
   id?: string | number;
   market_key?: string | null;
   region?: string | null;
@@ -10,7 +9,20 @@ type SupabasePriceRow = {
   market_name?: string | null;
   crop?: string | null;
   crop_name?: string | null;
+  price_type?: 'wholesale' | 'farm_gate' | 'retail' | null;
   price_per_kg?: number | string | null;
+  display_price_per_kg?: number | string | null;
+  price_per_100kg_bag?: number | string | null;
+  wholesale_price?: number | string | null;
+  farm_gate_price?: number | string | null;
+  retail_price?: number | string | null;
+  weekly_change_percent?: number | string | null;
+  weekly_change_label?: string | null;
+  recorded_at?: string | null;
+  recorded_at_label?: string | null;
+  previous_price_per_kg?: number | string | null;
+  record_source?: 'market' | 'kcp' | null;
+  source_name?: string | null;
   price?: number | string | null;
   lat?: number | string | null;
   lng?: number | string | null;
@@ -23,6 +35,7 @@ type SupabasePriceRow = {
   isLive?: boolean;
   price_date?: string | null;
   updated_at?: string | null;
+  currency?: string | null;
 };
 
 export type LiveMarket = {
@@ -34,8 +47,11 @@ export type LiveMarket = {
   lon: number | null;
   supply: string;
   prices: Record<string, number>;
+  farmGatePrices: Record<string, number>;
   priceChanges: Record<string, number | null>;
   priceDates: Record<string, string | null>;
+  farmGatePriceDates: Record<string, string | null>;
+  priceTierFresh: Record<string, boolean>;
   trends: Record<string, number[]>;
   livePrices: Record<string, boolean>;
   priceSources: Record<string, string>;
@@ -44,23 +60,61 @@ export type LiveMarket = {
 
 export type MarketPriceResult = {
   markets: LiveMarket[];
+  priceRecords: MarketPriceRecord[];
   source: 'live' | 'stale' | 'baseline' | 'error';
   updatedAt: string | null;
   warning?: string;
 };
 
+export type MarketPriceRecord = {
+  id: string;
+  marketKey: string;
+  cropName: string;
+  region: string;
+  marketName: string;
+  district: string;
+  priceType: 'wholesale' | 'farm_gate' | 'retail';
+  wholesalePrice: number | null;
+  farmGatePrice: number | null;
+  retailPrice: number | null;
+  displayPricePerKg: number;
+  pricePer100kgBag: number;
+  previousPricePerKg: number | null;
+  weeklyChangePercent: number | null;
+  weeklyChangeLabel: string | null;
+  recordedAt: string | null;
+  recordedAtLabel: string;
+  sourceName: string;
+  recordSource: 'market' | 'kcp';
+};
+
 const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
 const cropAliases: Record<string, string> = {
   maize: 'maize',
+  'maize-white': 'maize',
   corn: 'maize',
   mahindi: 'maize',
   rice: 'rice',
+  paddy: 'rice',
   mpunga: 'rice',
+  mchele: 'rice',
   beans: 'beans',
   bean: 'beans',
+  'beans-dry': 'beans',
+  'beans-green': 'beans',
+  'beans-spotted': 'beans',
   maharage: 'beans',
   sunflower: 'sunflower',
   alizeti: 'sunflower',
+  sorghum: 'sorghum',
+  mtama: 'sorghum',
+  'millet-bulrush': 'millet-bulrush',
+  uwele: 'millet-bulrush',
+  'millet-finger': 'millet-finger',
+  wimbi: 'millet-finger',
+  'potatoes-irish': 'potatoes-irish',
+  'viazi mviringo': 'potatoes-irish',
+  'viazi-mviringo': 'potatoes-irish',
 };
 
 const normalize = (value: string) => value
@@ -70,25 +124,26 @@ const normalize = (value: string) => value
   .replace(/[^a-z0-9]+/g, ' ')
   .trim();
 
-function rowDate(row: SupabasePriceRow) {
-  return row.updated_at || row.price_date || null;
+function rowDate(row: ApiPriceRow) {
+  return row.updated_at || row.recorded_at || row.price_date || null;
 }
 
-function observationDate(row: SupabasePriceRow) {
-  return row.price_date || row.updated_at || null;
+function observationDate(row: ApiPriceRow) {
+  return row.recorded_at || row.price_date || row.updated_at || null;
 }
 
-function isBaselineRow(row: SupabasePriceRow) {
-  return row.source === 'regional-baseline-estimate';
+function isBaselineRow(row: ApiPriceRow) {
+  return (row.source_name || row.source) === 'regional-baseline-estimate';
 }
 
-function isLiveSource(row: SupabasePriceRow) {
-  return row.source === 'HDX / WFP Tanzania Live';
+function isLiveSource(row: ApiPriceRow) {
+  return (row.source_name || row.source) === 'HDX / WFP Tanzania Live'
+    && !isStale(observationDate(row));
 }
 
-function resultSource(rows: SupabasePriceRow[], timestamp: string | null): MarketPriceResult['source'] {
+function resultSource(rows: ApiPriceRow[]): MarketPriceResult['source'] {
   if (rows.some((row) => row.is_active !== false && isBaselineRow(row))) return 'baseline';
-  return rows.some((row) => row.is_active !== false && isLiveSource(row)) && !isStale(timestamp)
+  return rows.some((row) => row.is_active !== false && isLiveSource(row))
     ? 'live'
     : 'stale';
 }
@@ -98,94 +153,107 @@ function cropKeyFor(value: string) {
   return cropAliases[normalized] || normalized.replace(/\s+/g, '-');
 }
 
-function mapMarketRows(rows: SupabasePriceRow[]): LiveMarket[] {
+function mapMarketRows(rows: ApiPriceRow[]): { markets: LiveMarket[]; priceRecords: MarketPriceRecord[] } {
   const grouped = new Map<string, LiveMarket>();
-  const latestRows = new Map<string, SupabasePriceRow[]>();
-
-  rows.forEach((row) => {
-    if (row.is_active === false) return;
+  const priceRecords = rows.flatMap((row) => {
+    if (row.is_active === false) return [];
     const region = row.region?.trim() || '';
     const market = (row.market || row.market_name || row.district || '').trim();
     const cropKey = cropKeyFor(row.crop_name || row.crop || '');
-    const price = Number(row.price_per_kg ?? row.price);
-    if (!region || !market || !cropKey || !Number.isFinite(price) || price <= 0) return;
+    const priceType = row.price_type || 'wholesale';
+    const displayPrice = Number(
+      row.display_price_per_kg
+        ?? row.wholesale_price
+        ?? row.farm_gate_price
+        ?? row.retail_price
+        ?? row.price_per_kg
+        ?? row.price
+    );
+    if (!region || !cropKey || !Number.isFinite(displayPrice) || displayPrice <= 0) return [];
 
-    const marketId = String(row.market_key || `${normalize(region)}-${normalize(market)}`.replace(/\s+/g, '-'));
-    const group = grouped.get(marketId) || {
-      id: marketId,
+    return [{
+      id: String(row.id || `${row.market_key || region}:${cropKey}:${priceType}:${observationDate(row) || ''}`),
+      marketKey: String(row.market_key || `${normalize(region)}-${normalize(market)}`.replace(/\s+/g, '-')),
+      cropName: row.crop_name || row.crop || '',
       region,
+      marketName: market || region,
       district: row.district || '',
-      market,
-      lat: row.lat != null || row.latitude != null ? Number(row.lat ?? row.latitude) : null,
-      lon: row.lng != null || row.longitude != null ? Number(row.lng ?? row.longitude) : null,
-      supply: row.supply_status || row.supply || 'Wastani',
+      priceType,
+      wholesalePrice: row.wholesale_price == null ? null : Number(row.wholesale_price),
+      farmGatePrice: row.farm_gate_price == null ? null : Number(row.farm_gate_price),
+      retailPrice: row.retail_price == null ? null : Number(row.retail_price),
+      displayPricePerKg: displayPrice,
+      pricePer100kgBag: Number(row.price_per_100kg_bag) || displayPrice * 100,
+      previousPricePerKg: row.previous_price_per_kg == null ? null : Number(row.previous_price_per_kg),
+      weeklyChangePercent: row.weekly_change_percent == null ? null : Number(row.weekly_change_percent),
+      weeklyChangeLabel: row.weekly_change_label || null,
+      recordedAt: row.recorded_at || row.price_date || null,
+      recordedAtLabel: row.recorded_at_label || row.recorded_at || row.price_date || 'Tarehe haijapatikana',
+      sourceName: row.source_name || row.source || 'Chanzo hakijatajwa',
+      recordSource: row.record_source || 'market',
+    } satisfies MarketPriceRecord];
+  });
+
+  priceRecords.filter((record) => ['wholesale', 'farm_gate'].includes(record.priceType)).forEach((record) => {
+    const cropKey = cropKeyFor(record.cropName);
+    const marketId = record.marketKey;
+    const market = grouped.get(marketId) || {
+      id: marketId,
+      region: record.region,
+      district: record.district,
+      market: record.marketName,
+      lat: null,
+      lon: null,
+      supply: 'Wastani',
       prices: {},
+      farmGatePrices: {},
       priceChanges: {},
       priceDates: {},
+      farmGatePriceDates: {},
+      priceTierFresh: {},
       trends: {},
       livePrices: {},
       priceSources: {},
       isLive: false,
     };
-
-    const seriesKey = `${marketId}:${cropKey}`;
-    latestRows.set(seriesKey, [...(latestRows.get(seriesKey) || []), row]);
-    grouped.set(marketId, group);
+    market.priceTierFresh[`${cropKey}:${record.priceType}`] = record.recordSource === 'kcp'
+      || record.sourceName === 'regional-baseline-estimate'
+      || (record.sourceName === 'HDX / WFP Tanzania Live' && !isStale(record.recordedAt));
+    if (record.priceType === 'wholesale') {
+      market.prices[cropKey] = record.displayPricePerKg;
+      market.priceChanges[cropKey] = record.weeklyChangePercent
+        ?? (record.previousPricePerKg && record.previousPricePerKg > 0
+          ? ((record.displayPricePerKg - record.previousPricePerKg) / record.previousPricePerKg) * 100
+          : null);
+      market.priceDates[cropKey] = record.recordedAt;
+      market.trends[cropKey] = record.previousPricePerKg && record.previousPricePerKg > 0
+        ? [record.previousPricePerKg, record.displayPricePerKg]
+        : [record.displayPricePerKg];
+      market.livePrices[cropKey] = record.sourceName === 'HDX / WFP Tanzania Live'
+        && !isStale(record.recordedAt);
+      market.priceSources[cropKey] = record.sourceName;
+      market.isLive ||= market.livePrices[cropKey];
+    } else {
+      market.farmGatePrices[cropKey] = record.displayPricePerKg;
+      market.farmGatePriceDates[cropKey] = record.recordedAt;
+    }
+    grouped.set(marketId, market);
   });
 
-  latestRows.forEach((series, seriesKey) => {
-    const separator = seriesKey.lastIndexOf(':');
-    const marketId = seriesKey.slice(0, separator);
-    const cropKey = seriesKey.slice(separator + 1);
-    const ordered = series.sort((left, right) => {
-      const leftDate = observationDate(left) || '';
-      const rightDate = observationDate(right) || '';
-      return leftDate.localeCompare(rightDate);
-    });
-    const current = ordered.at(-1);
-    const previous = ordered.length > 1 ? ordered.at(-2) : null;
-    if (!current) return;
-    const market = grouped.get(marketId);
-    if (!market) return;
-
-    const price = Number(current.price_per_kg ?? current.price);
-    market.prices[cropKey] = price;
-    market.priceChanges[cropKey] = previous
-      ? ((price - Number(previous.price_per_kg ?? previous.price)) / Number(previous.price_per_kg ?? previous.price)) * 100
-      : null;
-    market.priceDates[cropKey] = observationDate(current);
-    market.trends[cropKey] = ordered.slice(-14).map((row) => Number(row.price_per_kg ?? row.price));
-    market.livePrices[cropKey] = isLiveSource(current);
-    market.priceSources[cropKey] = current.source || '';
-    market.isLive ||= isLiveSource(current);
-  });
-
-  return [...grouped.values()];
+  return { markets: [...grouped.values()], priceRecords };
 }
 
-async function fetchRows() {
-  if (!supabase) {
-    throw new Error('Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.');
+async function fetchRows(): Promise<ApiPriceRow[]> {
+  const response = await api.get('/market-prices');
+  if (response.data?.success === false) {
+    throw new Error(response.data.message || 'Imeshindikana kusoma bei za masoko.');
   }
-
-  const pageSize = 1000;
-  const rows: SupabasePriceRow[] = [];
-
-  for (let offset = 0; ; offset += pageSize) {
-    const { data, error } = await supabase
-      .from('market_prices')
-      .select('*')
-      .order('id')
-      .range(offset, offset + pageSize - 1);
-    if (error) throw new Error(`Unable to read Supabase market_prices: ${error.message}`);
-
-    const page = (data || []) as SupabasePriceRow[];
-    rows.push(...page);
-    if (page.length < pageSize) return rows;
-  }
+  const rows = response.data?.data;
+  if (!Array.isArray(rows)) throw new Error('Muundo wa majibu ya bei za masoko si sahihi.');
+  return rows as ApiPriceRow[];
 }
 
-function newestTimestamp(rows: SupabasePriceRow[]) {
+function newestTimestamp(rows: ApiPriceRow[]) {
   const dates = rows.map(rowDate).filter((value): value is string => Boolean(value));
   if (!dates.length) return null;
   const newest = dates.sort().at(-1) || null;
@@ -215,7 +283,7 @@ function triggerExternalSync(): Promise<void> {
 }
 
 export async function fetchMarketPrices(): Promise<MarketPriceResult> {
-  let firstRows: SupabasePriceRow[] = [];
+  let firstRows: ApiPriceRow[] = [];
   let syncWarning: string | undefined;
 
   try {
@@ -230,45 +298,66 @@ export async function fetchMarketPrices(): Promise<MarketPriceResult> {
 
       const refreshedRows = await fetchRows();
       const updatedAt = newestTimestamp(refreshedRows);
-      const markets = mapMarketRows(refreshedRows);
-      const source = resultSource(refreshedRows, updatedAt);
+      const mapped = mapMarketRows(refreshedRows);
+      const source = resultSource(refreshedRows);
       if (refreshedRows.length && source !== 'stale') {
         return {
-          markets,
+          ...mapped,
           source,
           updatedAt,
           warning: source === 'baseline' ? 'Bei hizi ni makadirio ya msingi; thibitisha bei halisi sokoni.' : undefined,
         };
       }
-      if (markets.length) {
+      if (mapped.markets.length || mapped.priceRecords.length) {
         return {
-          markets,
+          ...mapped,
           source,
           updatedAt,
           warning: source === 'baseline'
             ? 'Bei hizi ni makadirio ya msingi; thibitisha bei halisi sokoni.'
-            : syncWarning || 'Prices in Supabase are older than 24 hours.',
+            : syncWarning || 'Bei zilizopo zimeripotiwa zaidi ya saa 24 zilizopita.',
         };
       }
-      throw new Error(syncWarning || 'No market prices are available in Supabase after sync.');
+      throw new Error(syncWarning || 'Hakuna bei za soko zilizopatikana baada ya kusasisha.');
     }
 
-    const markets = mapMarketRows(firstRows);
-    if (!markets.length) throw new Error('Supabase market_prices contains no active supported market price rows.');
-    const source = resultSource(firstRows, firstUpdatedAt);
+    const mapped = mapMarketRows(firstRows);
+    if (!mapped.priceRecords.length) throw new Error('Hakuna bei hai zinazopatikana kwa sasa.');
+    const source = resultSource(firstRows);
     return {
-      markets,
+      ...mapped,
       source,
       updatedAt: firstUpdatedAt,
       warning: source === 'baseline' ? 'Bei hizi ni makadirio ya msingi; thibitisha bei halisi sokoni.' : undefined,
     };
   } catch (error) {
-    console.error('Unable to load market prices from Supabase.', error);
+    console.error('Unable to load market prices from the Laravel API.', error);
     return {
       markets: [],
+      priceRecords: [],
       source: 'error',
       updatedAt: newestTimestamp(firstRows),
       warning: error instanceof Error ? error.message : 'Unable to load live market prices.',
     };
   }
+}
+
+export async function fetchPriceHistory(record: MarketPriceRecord): Promise<MarketPriceRecord[]> {
+  const response = await api.get('/market-prices/history', {
+    params: {
+      crop_name: record.cropName,
+      region: record.region,
+      market_key: record.marketKey,
+      record_source: record.recordSource,
+      price_type: record.priceType,
+    },
+  });
+  if (response.data?.success === false) {
+    throw new Error(response.data.message || 'Imeshindikana kupakia historia ya bei.');
+  }
+  const rows = response.data?.data;
+  if (!Array.isArray(rows)) throw new Error('Muundo wa historia ya bei si sahihi.');
+  return mapMarketRows(rows as ApiPriceRow[]).priceRecords
+    .filter((item) => item.priceType === record.priceType)
+    .sort((left, right) => (right.recordedAt || '').localeCompare(left.recordedAt || ''));
 }

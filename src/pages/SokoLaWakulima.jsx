@@ -29,18 +29,31 @@ function cropLabel(crop) {
   const normalized = String(crop || '').trim().toLowerCase();
   const knownCrops = {
     maize: 'Mahindi',
+    'maize-white': 'Mahindi meupe',
     corn: 'Mahindi',
     mahindi: 'Mahindi',
     rice: 'Mpunga',
+    mchele: 'Mpunga',
     paddy: 'Mpunga',
     mpunga: 'Mpunga',
     bean: 'Maharage',
     beans: 'Maharage',
+    'beans-dry': 'Maharage makavu',
+    'beans-green': 'Maharage mabichi',
     maharage: 'Maharage',
     sunflower: 'Alizeti',
     alizeti: 'Alizeti',
     coffee: 'Kahawa',
     kahawa: 'Kahawa',
+    sorghum: 'Mtama',
+    mtama: 'Mtama',
+    'millet-bulrush': 'Uwele',
+    uwele: 'Uwele',
+    'millet-finger': 'Wimbi',
+    wimbi: 'Wimbi',
+    'potatoes-irish': 'Viazi mviringo',
+    'viazi mviringo': 'Viazi mviringo',
+    'viazi-mviringo': 'Viazi mviringo',
   };
   return knownCrops[normalized] || String(crop || 'Zao').replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
@@ -60,9 +73,9 @@ function demandStatus(market) {
 
 function buildPriceCrops(rows) {
   const crops = new Map();
-  rows.forEach((row) => {
-    const crop = cropLabel(row.crop);
-    const price = Number(row.price_per_kg);
+  rows.filter((row) => (row.price_type || 'wholesale') === 'wholesale').forEach((row) => {
+    const crop = cropLabel(row.crop_name || row.crop);
+    const price = Number(row.display_price_per_kg ?? row.wholesale_price ?? row.price_per_kg);
     if (!crop || !Number.isFinite(price) || price <= 0) return;
     const entry = crops.get(crop) || { crop, markets: [] };
     entry.markets.push({ ...row, price_per_kg: price });
@@ -85,7 +98,8 @@ function buildPriceCrops(rows) {
         crop,
         hasPrice: true,
         pricePerKg: topMarket.price_per_kg,
-        priceDate: topMarket.price_date,
+        priceDate: topMarket.recorded_at_label || topMarket.recorded_at || topMarket.price_date,
+        sourceName: topMarket.source_name,
         status: demandStatus(topMarket),
         regions: [...new Set(sortedMarkets.map((market) => market.region).filter(Boolean))].slice(0, 3),
       };
@@ -241,7 +255,7 @@ export default function SokoLaWakulima() {
         return <article key={item.crop} style={{ '--delay': `${index * 90}ms`, '--wave-delay': `${waveDelay}s` }}>
         <span className={`soko-crop-demand-badge ${item.status.type}`}>{item.status.label}</span>
         <div>
-          <span>{item.hasPrice ? 'Bei ya juu zaidi iliyorekodiwa' : 'Taarifa za soko'}</span>
+          <span>{item.hasPrice ? 'Bei ya jumla sokoni' : 'Taarifa za soko'}</span>
           <h3>{item.crop}</h3>
           {item.hasPrice
             ? <p>Tsh {Number(item.pricePerKg).toLocaleString('sw-TZ', { maximumFractionDigits: 0 })}/kg <small>· Tsh {(Number(item.pricePerKg) * 100).toLocaleString('sw-TZ', { maximumFractionDigits: 0 })}/gunia la 100kg</small></p>

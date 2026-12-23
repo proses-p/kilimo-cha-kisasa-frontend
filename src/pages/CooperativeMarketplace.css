@@ -2,8 +2,6 @@
 .soko-state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;color:#87968e}
 .soko-notice{background:#edf7ef;color:#28734f}
 .soko-error{background:#fef2f2;color:#b42318}
-.soko-spin{animation:soko-spin .8s linear infinite}
-@keyframes soko-spin{to{transform:rotate(360deg)}}
 .soko-primary,.soko-secondary,.soko-gps,.soko-card-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;border-radius:8px;padding:0 13px;font:800 11px 'DM Sans',sans-serif;cursor:pointer}
 .soko-primary{border:0;background:#28734f;color:#fff}
 .soko-primary:disabled{opacity:.5;cursor:not-allowed}
@@ -80,7 +78,6 @@
 .soko-ledger-actions{display:flex;align-items:center;gap:12px}
 .soko-refresh{display:inline-flex;align-items:center;gap:5px;border:1px solid #dfe7df;border-radius:8px;background:#fff;color:#28734f;padding:7px 9px;font:800 9px 'DM Sans',sans-serif;cursor:pointer}
 .soko-refresh:disabled{opacity:.6;cursor:wait}
-.soko-refreshing{animation:soko-spin .8s linear infinite}
 .soko-live{display:flex;align-items:center;gap:6px;color:#87968e;font-size:9px}
 .soko-live span{width:7px;height:7px;border-radius:50%;background:#4da66d;box-shadow:0 0 0 4px #dff1e4}
 .soko-table-wrap{overflow-x:auto}
@@ -93,7 +90,11 @@
 .soko-estimate-badge,.soko-estimate-market{display:block;margin-top:4px;color:#87968e;font-size:8px}
 .soko-estimate-badge{width:max-content;padding:3px 5px;border-radius:20px;background:#edf6ef;color:#28734f}
 .soko-estimate-market{font-weight:700}
+.soko-actual-profit{color:#087548;font-weight:850}
+.soko-actual-badge,.soko-actual-market{display:block;margin-top:4px;color:#087548;font-size:8px;font-weight:700}
+.soko-actual-badge{width:max-content;max-width:100%;padding:3px 6px;border-radius:20px;background:#e6f7ec}
 .soko-payment-state{padding:6px 8px;border-radius:20px;background:#edf6ef;color:#28734f;font-size:9px}
+.soko-payment-confirmed{background:#e2f6e9;color:#087548;font-weight:800}
 .soko-opportunity-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .soko-opportunity-grid article{position:relative;padding:14px;border:1px solid #e5ece5;border-radius:11px}
 .soko-recommended-market{border-color:#34a36a!important;background:linear-gradient(145deg,#f6fbf7,#fff)!important}
@@ -124,7 +125,7 @@
 .soko-workspace-hero-overlay{background:linear-gradient(90deg,#10291feF 0%,#16382bd9 48%,#193b2bb0 100%)}
 .soko-workspace-hero-copy{display:grid;justify-items:start;gap:10px;min-width:0}
 .soko-workspace-hero-copy>p,.soko-market-analysis-heading>div>p{margin:0;color:#bee0c4;font-size:9px;font-weight:850;letter-spacing:1.5px}
-.soko-workspace-hero-copy h1{max-width:100%;margin:0;color:#fff;font:850 clamp(26px,4vw,42px)/1.08 'Manrope',sans-serif;letter-spacing:-1.6px;overflow-wrap:anywhere}
+.soko-workspace-hero-copy h1{max-width:100%;margin:0;color:#fff;font:850 clamp(26px,4vw,42px)/1.08 'Manrope',sans-serif;letter-spacing:0.01em;overflow-wrap:anywhere}
 .soko-workspace-location{display:flex;align-items:center;gap:6px;color:#e0eee2;font-size:12px;line-height:1.5}
 .soko-workspace-registration{color:#d0e6d3;font-size:10px}
 .soko-workspace-badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:3px}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BadgeCheck, Bot, CalendarDays, CheckCircle2, Clock3, LoaderCircle, MapPin, Package, Plus, RefreshCw, Scale, Search, ShieldCheck, Sprout, Users, Wallet } from 'lucide-react';
+import { BadgeCheck, Bot, CalendarDays, CheckCircle2, Clock3, MapPin, Package, Plus, RefreshCw, Scale, Search, ShieldCheck, Sprout, Users, Wallet } from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout';
+import BrandLeafLoader from '../components/BrandLeafLoader';
 import { fetchCooperatives, fetchMyCooperatives, requestCooperativeMembership } from '../services/cooperativeService';
 import { fetchSokoWorkspace, submitSokoBags } from '../services/sokoWorkspaceService';
 import api from '../api/axios';
@@ -20,7 +21,6 @@ const cropAliases = {
   'maize-white': 'maize',
   corn: 'maize',
   mpunga: 'rice',
-  mchele: 'rice',
   mchele: 'rice',
   rice: 'rice',
   paddy: 'rice',
@@ -174,6 +174,8 @@ function PpmMarketInsight({ crop, market }) {
     {hasMarketPrice && <div className="soko-ppm-facts">
       <span>Zao: <strong>{cropName(crop)}</strong></span>
       <span>Soko: <strong>{market.region}</strong></span>
+      <span>Msingi wa bei: <strong>Bei ya Jumla Sokoni</strong></span>
+      <span>Tarehe ya taarifa ya bei: <strong>{formattedDate(market.price_date) || 'Haijatajwa'}</strong></span>
       {hasNetEstimate ? <>
         <span>Faida halisi / gunia: <strong className={Number(market.profit_per_bag) < 0 ? 'soko-estimate-negative' : 'soko-estimate-positive'}>{estimateMoney(market.profit_per_bag)}</strong></span>
         <span>Kiwango cha faida: <strong>{Number(market.price_per_bag) > 0 ? `${(Number(market.profit_per_bag) / Number(market.price_per_bag) * 100).toLocaleString('sw-TZ', { maximumFractionDigits: 1 })}%` : 'Haijakokotolewa'}</strong></span>
@@ -281,7 +283,7 @@ function CooperativeDirectory({ onJoined, onOpenCoop }) {
       <input value={filters.crop} onChange={update('crop')} placeholder="Zao" />
       <button type="submit" className="soko-primary">Tafuta</button>
     </form>
-    {loading ? <div className="soko-state"><LoaderCircle className="soko-spin" /> Inapakia vyama...</div> : cooperatives.length === 0 ? <div className="soko-state"><ShieldCheck size={32} /><h2>Hakuna ushirika uliohakikiwa unaolingana</h2><p>Badilisha kichujio au chagua eneo kwa mikono.</p></div> : <div className="soko-directory-grid">{cooperatives.map((cooperative) => <article className="soko-coop-card" key={cooperative.id}>
+    {loading ? <div className="soko-state"><BrandLeafLoader /> Inapakia vyama...</div> : cooperatives.length === 0 ? <div className="soko-state"><ShieldCheck size={32} /><h2>Hakuna ushirika uliohakikiwa unaolingana</h2><p>Badilisha kichujio au chagua eneo kwa mikono.</p></div> : <div className="soko-directory-grid">{cooperatives.map((cooperative) => <article className="soko-coop-card" key={cooperative.id}>
       <div className="soko-coop-cover"><span className="soko-verified"><BadgeCheck size={14} /> {cooperative.source === 'TFC Directory' ? 'Imeorodheshwa TFC' : 'Imethibitishwa'}</span><b className="soko-category">{cooperative.category || 'Haijatajwa'}</b></div>
       <div className="soko-coop-content"><h2>{cooperative.name}</h2>
         {cooperative.registration_number && <p className="soko-coop-registration">Usajili: {cooperative.registration_number}</p>}
@@ -411,7 +413,7 @@ function CooperativeWorkspace({ cooperative }) {
     }
   };
 
-  if (isInitialLoading) return <div className="soko-state"><LoaderCircle className="soko-spin" /> Inapakia leja...</div>;
+  if (isInitialLoading) return <div className="soko-state"><BrandLeafLoader /> Inapakia leja...</div>;
 
   const opportunities = workspace?.opportunities || [];
   const ledger = workspace?.ledger || [];
@@ -435,6 +437,10 @@ function CooperativeWorkspace({ cooperative }) {
     0
   ));
   const ownRows = ledger.filter((row) => row.is_current_user);
+  const ownActualPayouts = ownRows.filter((row) => row.actual_net_profit !== null && row.actual_net_profit !== undefined);
+  const actualPayout = ownActualPayouts.length
+    ? ownActualPayouts.reduce((sum, row) => sum + Number(row.actual_net_profit), 0)
+    : null;
   const ownPayouts = ownRows.filter((row) => row.estimated_total_payout !== null && row.estimated_total_payout !== undefined);
   const estimatedPayout = ownPayouts.length
     ? ownPayouts.reduce((sum, row) => sum + Number(row.estimated_total_payout), 0)
@@ -489,7 +495,7 @@ function CooperativeWorkspace({ cooperative }) {
       <article><span className="soko-kpi-icon"><Package size={18} /></span><div><small>Jumla ya magunia</small><strong>{totalBags.toLocaleString('sw-TZ', { maximumFractionDigits: 1 })}</strong><span>Ya wanachama wote</span></div></article>
       <article><span className="soko-kpi-icon"><Scale size={18} /></span><div><small>Jumla ya uzito</small><strong>{formatWeight(totalWeight)}</strong><span>Uzito wa mavuno yote</span></div></article>
       <article><span className="soko-kpi-icon"><MapPin size={18} /></span><div><small>Soko bora lililopendekezwa</small><strong>{bestMarket?.region || 'Usafiri haujakadiriwa'}</strong><span>{bestMarket ? cropName(activeCrop) : 'Kiwango cha njia kinahitajika'}</span></div></article>
-      <article><span className="soko-kpi-icon"><Wallet size={18} /></span><div><small>Makadirio ya faida yako</small><strong className={estimatedPayout !== null && estimatedPayout < 0 ? 'soko-estimate-negative' : ''}>{estimatedPayout !== null ? estimateMoney(estimatedPayout) : ownRows.length ? 'Haijakokotolewa' : 'Bado hakuna mavuno'}</strong><span>Makadirio, si malipo ya mwisho</span></div></article>
+      <article><span className="soko-kpi-icon"><Wallet size={18} /></span><div><small>{actualPayout !== null ? 'Faida kamili iliyothibitishwa' : 'Makadirio ya faida yako'}</small><strong className={actualPayout !== null ? 'soko-actual-profit' : estimatedPayout !== null && estimatedPayout < 0 ? 'soko-estimate-negative' : ''}>{actualPayout !== null ? estimateMoney(actualPayout) : estimatedPayout !== null ? estimateMoney(estimatedPayout) : ownRows.length ? 'Haijakokotolewa' : 'Bado hakuna mavuno'}</strong><span>{actualPayout !== null ? 'Malipo halisi yaliyofungwa' : 'Makadirio, si malipo ya mwisho'}</span></div></article>
     </section>
 
     <section className="soko-intelligence">
@@ -522,7 +528,7 @@ function CooperativeWorkspace({ cooperative }) {
               </div>
               <h3>{item.region}</h3><p className="soko-market-name">{item.market || 'Soko la mkoa'}</p>
               <dl>
-                <div><dt>Bei ya soko / kg</dt><dd>{money(item.price_per_kg)}</dd></div>
+                <div><dt>Bei ya jumla sokoni / kg</dt><dd>{money(item.price_per_kg)}</dd></div>
                 <div><dt>Bei ya gunia</dt><dd>{money(item.price_per_bag)}</dd></div>
                 <div><dt>{grossLabel}</dt><dd>{money(item.gross_revenue)}</dd></div>
                 <div><dt>Gharama ya usafiri</dt><dd>{item.transport_cost === null ? 'Haijarekodiwa' : money(item.transport_cost)}</dd></div>
@@ -558,7 +564,7 @@ function CooperativeWorkspace({ cooperative }) {
           <label>Idadi ya magunia<input name="bags" type="number" min="1" step="1" defaultValue="1" required /></label>
           <label>Uzito (Kg)<input name="bag_weight_kg" type="number" min="0.001" max="1000" step="0.001" placeholder="Kwa kila gunia" defaultValue={cooperativeInfo.default_bag_weight_kg || ''} required /></label>
           <button type="submit" className="soko-primary soko-harvest-submit" disabled={isSubmitting}>
-            {isSubmitting ? <LoaderCircle className="soko-spin" size={16} /> : <Plus size={16} />}
+            {isSubmitting ? <BrandLeafLoader size={16} compact /> : <Plus size={16} />}
             {isSubmitting ? 'Inawasilisha...' : 'Wasilisha'}
           </button>
         </div>
@@ -571,26 +577,32 @@ function CooperativeWorkspace({ cooperative }) {
         <div className="soko-ledger-actions">
           <div className="soko-live"><span /> Husasishwa kila sekunde 45</div>
           <button type="button" className="soko-refresh" onClick={() => loadWorkspace(true, activeCrop)} disabled={isRefreshing} aria-label="Sasisha leja" title="Sasisha leja">
-            <RefreshCw size={14} className={isRefreshing ? 'soko-refreshing' : ''} /><span>Sasisha</span>
+            {isRefreshing ? <BrandLeafLoader size={14} compact /> : <RefreshCw size={14} />}<span>Sasisha</span>
           </button>
         </div>
       </div>
       {ledger.length === 0
         ? <div className="soko-state"><Package size={28} /><p>Bado hakuna mavuno yaliyorekodiwa.</p></div>
         : <div className="soko-table-wrap"><table>
-          <thead><tr><th>Mwanachama</th><th>Zao</th><th>Magunia</th><th>Uzito (Kg)</th><th>Makadirio / Gunia</th><th>Makadirio ya Jumla</th><th>Hali</th></tr></thead>
+          <thead><tr><th>Mwanachama</th><th>Zao</th><th>Magunia</th><th>Uzito (Kg)</th><th>Faida / Gunia</th><th>Faida Halisi / Makadirio</th><th>Hali</th></tr></thead>
           <tbody>{ledger.map((row) => {
+            const hasActualPayout = row.actual_net_profit !== null && row.actual_net_profit !== undefined;
             const hasPerBagEstimate = row.estimated_profit_per_bag !== null && row.estimated_profit_per_bag !== undefined;
             const hasPayoutEstimate = row.estimated_total_payout !== null && row.estimated_total_payout !== undefined;
             const rowWeight = row.weight_kg ?? Number(row.bags || 0) * Number(row.bag_weight_kg || 0);
+            const perBagProfit = hasActualPayout
+              ? row.actual_net_profit_per_bag
+              : row.estimated_profit_per_bag;
             return <tr key={row.id}>
               <td><strong>{row.farmer_name || 'Mwanachama'}</strong>{row.is_current_user && <small className="soko-current-member">Wewe</small>}</td>
               <td>{cropName(row.crop)}</td>
               <td>{Number(row.bags || 0).toLocaleString('sw-TZ', { maximumFractionDigits: 1 })}</td>
               <td>{formatWeight(rowWeight)}</td>
-              <td><span className={hasPerBagEstimate && Number(row.estimated_profit_per_bag) < 0 ? 'soko-estimate-negative' : 'soko-estimate-positive'}>{hasPerBagEstimate ? estimateMoney(row.estimated_profit_per_bag) : 'Haijakokotolewa'}</span><small className="soko-estimate-badge">Makadirio</small></td>
-              <td><strong className={hasPayoutEstimate && Number(row.estimated_total_payout) < 0 ? 'soko-estimate-negative' : 'soko-estimate-positive'}>{hasPayoutEstimate ? estimateMoney(row.estimated_total_payout) : 'Haijakokotolewa'}</strong>{row.recommended_market && <small className="soko-estimate-market">Soko bora: {row.recommended_market}</small>}</td>
-              <td><span className="soko-payment-state">{harvestStatus(row.status)}</span></td>
+              <td><span className={hasActualPayout ? 'soko-actual-profit' : hasPerBagEstimate && Number(row.estimated_profit_per_bag) < 0 ? 'soko-estimate-negative' : 'soko-estimate-positive'}>{perBagProfit !== null && perBagProfit !== undefined ? estimateMoney(perBagProfit) : 'Haijakokotolewa'}</span><small className={hasActualPayout ? 'soko-actual-badge' : 'soko-estimate-badge'}>{hasActualPayout ? 'Faida Kamili (Imethibitishwa)' : 'Makadirio (AI)'}</small></td>
+              <td><strong className={hasActualPayout ? 'soko-actual-profit' : hasPayoutEstimate && Number(row.estimated_total_payout) < 0 ? 'soko-estimate-negative' : 'soko-estimate-positive'}>{hasActualPayout ? estimateMoney(row.actual_net_profit) : hasPayoutEstimate ? estimateMoney(row.estimated_total_payout) : 'Haijakokotolewa'}</strong>{hasActualPayout
+                ? <small className="soko-actual-market">{row.actual_market || 'Soko halisi'} · Malipo: {formattedDate(row.payout_date) || 'Haijawekwa'}</small>
+                : row.recommended_market && <small className="soko-estimate-market">Soko bora: {row.recommended_market}</small>}</td>
+              <td><span className={hasActualPayout ? 'soko-payment-state soko-payment-confirmed' : 'soko-payment-state'}>{row.settlement_status === 'paid' ? 'Imelipwa' : hasActualPayout ? 'Faida Kamili (Imethibitishwa)' : harvestStatus(row.status)}</span></td>
             </tr>;
           })}</tbody>
         </table></div>}
@@ -611,6 +623,6 @@ export default function CooperativeMarketplace() {
   useEffect(() => { loadMine(); }, []);
 
   const activeMembership = (mine.memberships?.data || []).find((membership) => membership.status === 'active');
-  const content = loading ? <div className="soko-state"><LoaderCircle className="soko-spin" /> Inapakia eneo lako...</div> : activeMembership?.cooperative ? <CooperativeWorkspace cooperative={activeMembership.cooperative} /> : <CooperativeDirectory onJoined={loadMine} />;
+  const content = loading ? <div className="soko-state"><BrandLeafLoader /> Inapakia eneo lako...</div> : activeMembership?.cooperative ? <CooperativeWorkspace cooperative={activeMembership.cooperative} /> : <CooperativeDirectory onJoined={loadMine} />;
   return <DashboardLayout breadcrumb="Soko la Wakulima" activeAction="cooperative-market">{content}</DashboardLayout>;
 }

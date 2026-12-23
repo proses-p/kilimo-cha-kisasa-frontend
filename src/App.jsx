@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { useAuth } from './context/useAuth';
+import BrandLeafLoader from './components/BrandLeafLoader';
 import Login      from './pages/Login';
 import Register   from './pages/Register';
 import Landing  from './pages/Dashboard/Landing';
@@ -17,6 +18,7 @@ import AdminRoutes from './admin/routes/AdminRoutes';
 import SokoLaWakulima from './pages/SokoLaWakulima';
 import CooperativeMarketplace from './pages/CooperativeMarketplace';
 import VyamaPublic from './pages/VyamaPublic';
+import CollectorDashboard from './collector/CollectorDashboard';
 // import AIChat from './components/AI/AIChat';
     
 const ProtectedRoute = ({ children }) => {
@@ -26,6 +28,20 @@ const ProtectedRoute = ({ children }) => {
     return user
         ? children
         : <Navigate to="/login" state={{ from: `${location.pathname}${location.search}` }} replace />;
+};
+
+const CollectorRoute = ({ children }) => {
+    const { user, loading } = useAuth();
+    const location = useLocation();
+
+    if (loading) return <main style={{ padding: 40 }}><BrandLeafLoader label="Inathibitisha akaunti..." /></main>;
+    if (!user) {
+        return <Navigate to="/login" state={{ from: `${location.pathname}${location.search}` }} replace />;
+    }
+    if (user.role !== 'collector') return <Navigate to="/dashboard" replace />;
+    if (!user.is_active) return <Navigate to="/login" replace />;
+
+    return children;
 };
 
 const AppContent = () => {
@@ -47,6 +63,14 @@ const AppContent = () => {
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
 
+                <Route
+                    path="/collector/*"
+                    element={
+                        <CollectorRoute>
+                            <CollectorDashboard />
+                        </CollectorRoute>
+                    }
+                />
 
                 <Route
                     path="/dashboard"

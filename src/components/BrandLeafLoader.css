@@ -1,0 +1,55 @@
+.brand-leaf-loader {
+  --brand-leaf-distance: 14px;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  color: #10b981;
+  vertical-align: middle;
+}
+
+.brand-leaf-loader-compact {
+  --brand-leaf-distance: 4px;
+}
+
+.brand-leaf-loader-icon {
+  flex: 0 0 auto;
+  color: currentColor;
+  animation: leafSwayHorizontal 1.35s ease-in-out infinite;
+}
+
+.brand-leaf-loader-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  color: #527262;
+  font-size: 12px;
+}
+
+.brand-leaf-loader-text {
+  white-space: nowrap;
+}
+
+.farm-loading > .brand-leaf-loader {
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  animation: none;
+}
+
+@keyframes leafSwayHorizontal {
+  0%, 100% {
+    transform: translateX(calc(var(--brand-leaf-distance) * -1)) rotate(-12deg) scale(.96);
+  }
+  50% {
+    transform: translateX(var(--brand-leaf-distance)) rotate(12deg) scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-leaf-loader-icon {
+    animation: none;
+  }
+}

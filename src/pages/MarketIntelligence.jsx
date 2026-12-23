@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowDown, ArrowRight, BarChart3, CheckCircle2, Database, Leaf, LoaderCircle, MapPin, Menu, RefreshCw, ShieldCheck, WifiOff, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, BarChart3, CheckCircle2, Database, Leaf, MapPin, Menu, RefreshCw, ShieldCheck, WifiOff, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import BrandLeafLoader from '../components/BrandLeafLoader';
 import MarketTicker from './market/MarketTicker';
 import ArbitrageOpportunities from './market/ArbitrageOpportunities';
 import RegionPriceExplorer from './market/RegionPriceExplorer';
@@ -12,7 +13,7 @@ import './MarketIntelligence.css';
 import './MarketIntelligence.palette.css';
 
 export default function MarketIntelligence() {
-  const [marketData, setMarketData] = useState({ markets: [], source: 'loading', updatedAt: null, warning: '' });
+  const [marketData, setMarketData] = useState({ markets: [], priceRecords: [], source: 'loading', updatedAt: null, warning: '' });
   const [refreshing, setRefreshing] = useState(false);
   const [crop, setCrop] = useState('maize');
   const [sourceId, setSourceId] = useState('');
@@ -79,10 +80,10 @@ export default function MarketIntelligence() {
       <div className="market-header-inner">
         <Link to="/" className="market-brand"><span className="market-brand-icon"><Leaf size={17} /></span><span>Kilimo<span>Cha Kisasa</span></span></Link>
         <div className={`market-sync-status ${marketData.source === 'baseline' ? 'stale' : marketData.source}`} title={marketData.warning || `Sasisho la mwisho: ${updatedLabel}`} role="status">
-          {marketData.source === 'loading' ? <LoaderCircle size={13} className="is-refreshing" /> : marketData.source === 'error' ? <WifiOff size={13} /> : marketData.source === 'live' ? <Database size={13} /> : <CheckCircle2 size={13} />}
+          {marketData.source === 'loading' ? <BrandLeafLoader size={13} compact /> : marketData.source === 'error' ? <WifiOff size={13} /> : marketData.source === 'live' ? <Database size={13} /> : <CheckCircle2 size={13} />}
           <span><strong>{marketData.source === 'loading' ? 'Inapakia bei za soko' : marketData.source === 'error' ? 'Bei hazipatikani' : marketData.source === 'live' ? 'Live' : marketData.source === 'baseline' ? 'Makadirio ya msingi' : 'Bei za mwisho zilizorekodiwa'}</strong><small>{updatedLabel}</small></span>
           <button type="button" onClick={refreshMarketPrices} disabled={refreshing} aria-label="Onyesha upya bei za soko" title="Onyesha upya bei">
-            <RefreshCw size={13} className={refreshing ? 'is-refreshing' : ''} />
+            {refreshing ? <BrandLeafLoader size={13} compact /> : <RefreshCw size={13} />}
           </button>
         </div>
         <button className="market-menu-toggle" type="button" onClick={() => setMenuOpen(!menuOpen)} aria-label="Fungua menyu">{menuOpen ? <X size={20} /> : <Menu size={20} />}</button>
@@ -97,9 +98,9 @@ export default function MarketIntelligence() {
       </div>
     </header>
     <MarketTicker markets={marketData.markets} live={marketData.source === 'live'} />
-    {marketData.source === 'loading' && <div className="market-data-state loading" role="status"><LoaderCircle size={19} className="is-refreshing" /><div><strong>Inapakia bei za soko</strong><span>Inasasisha taarifa za masoko na kusasisha makadirio.</span></div></div>}
-    {marketData.source === 'error' && <div className="market-data-state error" role="alert"><WifiOff size={19} /><div><strong>Bei za soko hazipatikani</strong><span>{marketData.warning || 'Hakikisha huduma ya bei ya soko inapatikana.'}</span></div><button type="button" className="market-action" onClick={refreshMarketPrices} disabled={refreshing}><RefreshCw size={14} className={refreshing ? 'is-refreshing' : ''} /> Jaribu tena</button></div>}
-    {(marketData.source === 'stale' || marketData.source === 'baseline') && <div className="market-data-state stale" role="status"><Database size={17} /><div><strong>{marketData.source === 'baseline' ? 'Bei za makadirio ya msingi' : 'Bei za mwisho zilizorekodiwa'}</strong><span>{marketData.warning || 'Usawazishaji haukufanikiwa.'} · Sasisho la mwisho: {updatedLabel}</span></div><button type="button" className="market-action" onClick={refreshMarketPrices} disabled={refreshing}><RefreshCw size={14} className={refreshing ? 'is-refreshing' : ''} /> Jaribu tena</button></div>}
+    {marketData.source === 'loading' && <div className="market-data-state loading" role="status"><BrandLeafLoader size={19} compact /><div><strong>Inapakia bei za soko</strong><span>Inasasisha taarifa za masoko na kusasisha makadirio.</span></div></div>}
+    {marketData.source === 'error' && <div className="market-data-state error" role="alert"><WifiOff size={19} /><div><strong>Bei za soko hazipatikani</strong><span>{marketData.warning || 'Hakikisha huduma ya bei ya soko inapatikana.'}</span></div><button type="button" className="market-action" onClick={refreshMarketPrices} disabled={refreshing}>{refreshing ? <BrandLeafLoader size={14} compact /> : <RefreshCw size={14} />} Jaribu tena</button></div>}
+    {(marketData.source === 'stale' || marketData.source === 'baseline') && <div className="market-data-state stale" role="status"><Database size={17} /><div><strong>{marketData.source === 'baseline' ? 'Bei za makadirio ya msingi' : 'Bei za mwisho zilizorekodiwa'}</strong><span>{marketData.warning || 'Usawazishaji haukufanikiwa.'} · Sasisho la mwisho: {updatedLabel}</span></div><button type="button" className="market-action" onClick={refreshMarketPrices} disabled={refreshing}>{refreshing ? <BrandLeafLoader size={14} compact /> : <RefreshCw size={14} />} Jaribu tena</button></div>}
     <section className="market-hero">
       <div className="market-hero-grain" />
       <div className="market-hero-inner market-shell">
@@ -123,7 +124,7 @@ export default function MarketIntelligence() {
     </section>
     {marketData.markets.length > 0 && <>
       <ArbitrageOpportunities onCalculate={calculateOpportunity} markets={marketData.markets} source={marketData.source} crop={crop} />
-      <RegionPriceExplorer crop={crop} onCropChange={changeCrop} markets={marketData.markets} />
+      <RegionPriceExplorer crop={crop} onCropChange={changeCrop} markets={marketData.markets} priceRecords={marketData.priceRecords} />
       <TransportProfitCalculator crop={crop} onCropChange={changeCrop} sourceId={sourceId} onSourceChange={setSourceId} destinationId={destinationId} onDestinationChange={setDestinationId} tons={tons} onTonsChange={setTons} vehicleId={vehicleId} onVehicleChange={setVehicleId} markets={marketData.markets} />
       <PriceForecastChart crop={crop} destinationId={destinationId} markets={marketData.markets} />
     </>}

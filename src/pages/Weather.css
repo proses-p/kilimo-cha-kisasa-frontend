@@ -1,7 +1,7 @@
 .weather-page{width:100%;max-width:1120px;min-width:0;margin:0 auto}
 .weather-page-header{display:flex;align-items:flex-end;justify-content:space-between;gap:22px;margin-bottom:24px}
 .weather-page-header .overline{margin:0 0 9px}
-.weather-page-header h1{margin:0;color:var(--ink);font:800 clamp(25px,3vw,34px)/1.2 'Manrope',sans-serif;letter-spacing:-1.3px}
+.weather-page-header h1{margin:0;color:var(--ink);font:800 clamp(25px,3vw,34px)/1.2 'Manrope',sans-serif;letter-spacing:0.01em}
 .weather-page-header .welcome-copy{margin-top:8px;line-height:1.55}
 .weather-farm-select-wrap{display:grid;gap:7px;width:min(100%,360px);flex:0 0 min(100%,360px)}
 .weather-farm-select-wrap label{color:var(--ink);font-size:11px;font-weight:700}
@@ -15,7 +15,6 @@
 .weather-empty-card p{margin:8px 0 18px;font-size:12px}
 .weather-empty-card .primary-action{justify-content:center}
 .weather-state-card{min-height:150px;flex-direction:row;gap:10px;font-size:13px}
-.weather-loader{width:16px;height:16px;border:2px solid #dce8d9;border-top-color:#5f9560;border-radius:50%;animation:weather-spin .7s linear infinite}
 .weather-current-card{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 220px;align-items:center;gap:20px;min-height:250px;margin-bottom:15px;padding:27px 32px;overflow:hidden;border:1px solid #e1e9df;border-radius:16px;background:#dfeac5;color:var(--ink)}
 .weather-current-card.weather-heavy-rain{background:#e7f1f3;border-color:#dbe8e9}
 .weather-current-card.weather-light-rain{background:#eef5ec}
@@ -62,7 +61,7 @@
 .weather-advice-card p:last-child{margin:0;color:var(--ink);font-size:12px;line-height:1.55}
 .weather-forecast-card{padding:20px;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:0 7px 20px #213b2a05}
 .weather-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
-.weather-section-heading h2{margin:0;color:var(--ink);font:800 17px 'Manrope',sans-serif;letter-spacing:-.4px}
+.weather-section-heading h2{margin:0;color:var(--ink);font:800 17px 'Manrope',sans-serif;letter-spacing:0.01em}
 .weather-forecast-location{max-width:45%;overflow:hidden;color:var(--muted);font-size:10px;text-overflow:ellipsis;white-space:nowrap}
 .weather-forecast-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
 .weather-forecast-item{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;padding:12px;border:1px solid #edf1ed;border-radius:10px;background:#fafcf9}
@@ -73,7 +72,6 @@
 .weather-forecast-rain{display:flex;align-items:center;gap:4px;color:#5d8090;font-size:10px}
 .weather-forecast-state{padding:20px 8px;color:var(--muted);font-size:12px;text-align:center}
 
-@keyframes weather-spin{to{transform:rotate(360deg)}}
 @keyframes weather-rain-fall{0%{opacity:0;transform:translateY(-5px) rotate(45deg)}30%{opacity:1}100%{opacity:0;transform:translateY(14px) rotate(45deg)}}
 @keyframes weather-sun-pulse{0%,100%{transform:scale(.94);opacity:.72}50%{transform:scale(1.06);opacity:1}}
 @keyframes weather-calm-sun{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}

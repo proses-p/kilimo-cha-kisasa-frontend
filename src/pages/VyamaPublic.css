@@ -9,7 +9,7 @@
 .vyama-public-menu{display:none;border:0;background:none;color:#19332a}
 .vyama-public-hero{padding:70px clamp(20px,8vw,110px);background:linear-gradient(135deg,#edf5e7,#dde8cc)}
 .vyama-public-hero p{margin:0 0 12px;color:#668160;font-size:10px;font-weight:850;letter-spacing:1.5px}
-.vyama-public-hero h1{margin:0;font:850 clamp(38px,5vw,62px)/1.05 'Manrope',sans-serif;letter-spacing:-3px}
+.vyama-public-hero h1{margin:0;font:850 clamp(38px,5vw,62px)/1.05 'Manrope',sans-serif;letter-spacing:0.01em}
 .vyama-public-hero h1 em{color:#28734f;font-style:normal}
 .vyama-public-hero>span{display:block;max-width:650px;margin-top:18px;color:#65756d;font-size:14px;line-height:1.7}
 .vyama-public-directory{padding:50px clamp(20px,6vw,80px)}
@@ -54,7 +54,5 @@
 .vyama-public-pagination button{min-width:36px;height:36px;border:1px solid #dfe7df;border-radius:8px;background:#fff;color:#28734f;font-size:10px;font-weight:800;cursor:pointer}
 .vyama-public-pagination button.active{border-color:#28734f;background:#28734f;color:#fff}
 .vyama-public-pagination button:disabled{opacity:.45;cursor:not-allowed}
-.vyama-public-spin{animation:vyama-spin .8s linear infinite}
-@keyframes vyama-spin{to{transform:rotate(360deg)}}
 @media(max-width:900px){.vyama-public-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vyama-public-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.vyama-public-filters label{grid-column:1/-1}}
-@media(max-width:700px){.vyama-public-header{height:68px;padding:0 16px}.vyama-public-menu{display:grid}.vyama-public-header nav{display:none;position:absolute;left:12px;right:12px;top:62px;flex-direction:column;align-items:stretch;gap:0;padding:10px;border:1px solid #e5ece5;border-radius:12px;background:#fff;box-shadow:0 18px 40px #17342a22}.vyama-public-header nav.open{display:flex}.vyama-public-header nav a{padding:12px}.vyama-public-hero{padding:42px 18px}.vyama-public-hero h1{font-size:40px;letter-spacing:-2px}.vyama-public-directory{padding:38px 16px}.vyama-public-toolbar{align-items:flex-start;flex-direction:column}.vyama-public-filters{grid-template-columns:1fr}.vyama-public-filters label{grid-column:auto}.vyama-public-grid{grid-template-columns:1fr}.vyama-public-pagination{align-items:flex-start;flex-direction:column}.vyama-public-pagination nav{justify-content:flex-start}}
+@media(max-width:700px){.vyama-public-header{height:68px;padding:0 16px}.vyama-public-menu{display:grid}.vyama-public-header nav{display:none;position:absolute;left:12px;right:12px;top:62px;flex-direction:column;align-items:stretch;gap:0;padding:10px;border:1px solid #e5ece5;border-radius:12px;background:#fff;box-shadow:0 18px 40px #17342a22}.vyama-public-header nav.open{display:flex}.vyama-public-header nav a{padding:12px}.vyama-public-hero{padding:42px 18px}.vyama-public-hero h1{font-size:40px;letter-spacing:0.01em}.vyama-public-directory{padding:38px 16px}.vyama-public-toolbar{align-items:flex-start;flex-direction:column}.vyama-public-filters{grid-template-columns:1fr}.vyama-public-filters label{grid-column:auto}.vyama-public-grid{grid-template-columns:1fr}.vyama-public-pagination{align-items:flex-start;flex-direction:column}.vyama-public-pagination nav{justify-content:flex-start}}

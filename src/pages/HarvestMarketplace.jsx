@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BadgeCheck, Check, ClipboardList, Image as ImageIcon, LoaderCircle, MapPin, MessageCircle, Package, Phone, Plus, Search, ShieldCheck, ShoppingBag, Trash2, X } from 'lucide-react';
+import { BadgeCheck, Check, ClipboardList, Image as ImageIcon, MapPin, MessageCircle, Package, Phone, Plus, Search, ShieldCheck, ShoppingBag, Trash2, X } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import DashboardLayout from '../components/DashboardLayout';
+import BrandLeafLoader from '../components/BrandLeafLoader';
 import {
   createHarvestListing,
   createHarvestOrder,
@@ -167,7 +168,7 @@ function ListingForm({ user, onClose, onCreated, setNotice }) {
       <label className="harvest-field">Au weka kiungo cha picha<input type="url" value={form.image_url} onChange={update('image_url')} placeholder="https://..." /></label>
       <label className="harvest-field">Maelezo<textarea value={form.description} onChange={update('description')} maxLength={2000} rows="3" placeholder="Ubora, aina, au maelezo mengine ya mavuno..." /></label>
       {error && <p className="harvest-form-error" role="alert">{error}</p>}
-      <div className="harvest-form-actions"><button type="button" className="harvest-secondary-button" onClick={onClose}>Ghairi</button><button type="submit" className="harvest-primary-button" disabled={submitting || Boolean(imageError)}>{submitting ? <><LoaderCircle className="harvest-spin" size={17} /> Inatuma...</> : <><Plus size={17} /> Weka Tangazo</>}</button></div>
+      <div className="harvest-form-actions"><button type="button" className="harvest-secondary-button" onClick={onClose}>Ghairi</button><button type="submit" className="harvest-primary-button" disabled={submitting || Boolean(imageError)}>{submitting ? <><BrandLeafLoader size={17} compact /> Inatuma...</> : <><Plus size={17} /> Weka Tangazo</>}</button></div>
     </form>
   </Modal>;
 }
@@ -224,7 +225,7 @@ function OrderForm({ listing, user, onClose, onOrdered, setNotice }) {
       <label className="harvest-field">Ujumbe kwa mkulima<textarea rows="3" maxLength={2000} value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} /></label>
       <div className="harvest-order-total"><span>Jumla ya pendekezo</span><strong>{formatTzs(total)}</strong><small>Hesabu: tani × 1,000kg × bei kwa kilo</small></div>
       {error && <p className="harvest-form-error" role="alert">{error}</p>}
-      <div className="harvest-form-actions"><button type="button" className="harvest-secondary-button" onClick={onClose}>Ghairi</button><button type="submit" className="harvest-primary-button" disabled={submitting || quantity <= 0 || quantity > Number(listing.quantity_tons)}>{submitting ? <><LoaderCircle className="harvest-spin" size={17} /> Inatuma...</> : <><ShoppingBag size={17} /> Tuma Oda</>}</button></div>
+      <div className="harvest-form-actions"><button type="button" className="harvest-secondary-button" onClick={onClose}>Ghairi</button><button type="submit" className="harvest-primary-button" disabled={submitting || quantity <= 0 || quantity > Number(listing.quantity_tons)}>{submitting ? <><BrandLeafLoader size={17} compact /> Inatuma...</> : <><ShoppingBag size={17} /> Tuma Oda</>}</button></div>
     </form>
   </Modal>;
 }
@@ -268,7 +269,7 @@ function MyListings({ refreshKey, onChanged, onNotice }) {
   return <section className="harvest-my-listings">
     <div className="harvest-section-heading"><div><p className="harvest-eyebrow"><span /> MATANGAZO YANGU</p><h2>Matangazo yako ya mavuno</h2><p>Simamia matangazo yako. Yanayopatikana tu bila historia ya oda yanaweza kufutwa.</p></div><div className="harvest-section-count"><strong>{listings.length}</strong><span>matangazo</span></div></div>
     {error && <p className="harvest-form-error" role="alert">{error}</p>}
-    {loading ? <div className="harvest-empty-state"><LoaderCircle className="harvest-spin" size={24} /><strong>Inapakia matangazo yako...</strong></div>
+    {loading ? <div className="harvest-empty-state"><BrandLeafLoader size={24} /><strong>Inapakia matangazo yako...</strong></div>
       : listings.length === 0 ? <div className="harvest-empty-state"><Package size={32} /><strong>Bado hujaweka tangazo</strong><span>Tangaza mavuno yako ili wanunuzi waone na kuwasiliana nawe.</span></div>
         : <div className="harvest-listing-grid">{listings.map((listing) => <article className="harvest-listing-card" key={listing.id}>
           <ListingPhoto listing={listing} />
@@ -335,7 +336,7 @@ function OrderManagement({ onNotice, onChanged }) {
       <button type="button" role="tab" aria-selected={direction === 'incoming'} className={direction === 'incoming' ? 'active' : ''} onClick={() => { if (direction !== 'incoming') { setLoading(true); setDirection('incoming'); } }}>Oda nilizopokea</button>
       <button type="button" role="tab" aria-selected={direction === 'outgoing'} className={direction === 'outgoing' ? 'active' : ''} onClick={() => { if (direction !== 'outgoing') { setLoading(true); setDirection('outgoing'); } }}>Oda nilizoweka</button>
     </div>
-    {loading ? <div className="harvest-empty-state"><LoaderCircle className="harvest-spin" size={23} /><strong>Inapakia oda zako...</strong></div>
+    {loading ? <div className="harvest-empty-state"><BrandLeafLoader size={23} /><strong>Inapakia oda zako...</strong></div>
       : error && orders.length === 0 ? <div className="harvest-empty-state error"><strong>{error}</strong><button className="harvest-secondary-button" type="button" onClick={loadOrders}>Jaribu tena</button></div>
         : orders.length === 0 ? <div className="harvest-empty-state"><ClipboardList size={34} /><strong>{direction === 'incoming' ? 'Hakuna oda mpya bado' : 'Bado hujaweka oda'}</strong><span>{direction === 'incoming' ? 'Oda za wanunuzi kwenye matangazo yako zitaonekana hapa.' : 'Oda utakazoweka kwa wakulima zitaonekana hapa.'}</span></div>
           : <div className="harvest-orders-list">
@@ -461,7 +462,7 @@ export default function HarvestMarketplace({ dashboardMode = false }) {
       <label><span>Kiasi cha chini (tani)</span><input type="number" min="0" step="0.1" value={minimumTons} onChange={(event) => setMinimumTons(event.target.value)} placeholder="Mfano: 1" /></label>
       <label className="harvest-verified-filter"><input type="checkbox" checked={verifiedOnly} onChange={(event) => setVerifiedOnly(event.target.checked)} /><span><ShieldCheck size={16} /> Wakulima waliothibitishwa</span></label>
     </div>
-    {loading && <div className="harvest-empty-state"><LoaderCircle className="harvest-spin" size={25} /><strong>Inapakia mavuno...</strong></div>}
+    {loading && <div className="harvest-empty-state"><BrandLeafLoader size={25} /><strong>Inapakia mavuno...</strong></div>}
     {!loading && error && <div className="harvest-empty-state error"><strong>{error}</strong><button type="button" className="harvest-secondary-button" onClick={retryListings}>Jaribu tena</button></div>}
     {!loading && !error && filteredListings.length === 0 && <div className="harvest-empty-state"><Search size={32} /><strong>Hakuna tangazo linalolingana na vichujio</strong><span>Jaribu kuchagua mkoa au zao tofauti.</span></div>}
     {!loading && !error && filteredListings.length > 0 && <div className="harvest-listing-grid">{filteredListings.map((listing) => <ListingCard key={listing.id} listing={listing} onOrder={openOrderForm} />)}</div>}

@@ -9,6 +9,7 @@ export type MarketPriceEntry = {
   crop?: string;
   price_per_kg?: number;
   prices?: Record<string, number>;
+  farmGatePrices?: Record<string, number>;
   lat?: number | null;
   lng?: number | null;
   lon?: number | null;
@@ -17,6 +18,8 @@ export type MarketPriceEntry = {
   supply?: string | null;
   supply_status?: string | null;
   priceDates?: Record<string, string | null>;
+  farmGatePriceDates?: Record<string, string | null>;
+  priceTierFresh?: Record<string, boolean>;
   price_date?: string | null;
   updated_at?: string | null;
   livePrices?: Record<string, boolean>;
@@ -33,13 +36,16 @@ export type ArbitrageOpportunity = {
   source: MarketPriceEntry;
   destination: MarketPriceEntry;
   sourcePricePerKg: number;
+  sourcePriceType: 'farm_gate' | 'wholesale';
   destinationPricePerKg: number;
+  grossSpreadPerKg: number;
+  transportCostPerKg: number;
+  transportCostPerBag: number;
+  netProfitPerKg: number;
+  netProfitPerBag: number;
   distanceKm: number;
   buyingCost: number;
   transportCost: number;
-  cess: number;
-  handling: number;
-  leviesAndHandling: number;
   totalCapitalRequired: number;
   grossRevenue: number;
   netProfit: number;
@@ -52,11 +58,20 @@ export type ArbitrageOpportunity = {
 
 const TONS = 10;
 const BAGS = 100;
-const FREIGHT_PER_TON_KM = 145;
-const CESS_RATE = 0.03;
-const HANDLING_PER_BAG = 1500;
-const MINIMUM_ROI = 8;
-const TOP_OPPORTUNITIES = 4;
+const KILOGRAMS_PER_BAG = 100;
+const TOP_OPPORTUNITIES = 5;
+
+const LONG_DISTANCE_REGION_PAIRS = [
+  ['ruvuma', 'geita'],
+  ['ruvuma', 'mwanza'],
+  ['iringa', 'geita'],
+  ['iringa', 'mwanza'],
+].map((regions) => regions.sort().join('|'));
+
+const MEDIUM_DISTANCE_REGION_PAIRS = [
+  ['dar es salaam', 'morogoro'],
+  ['dodoma', 'morogoro'],
+].map((regions) => regions.sort().join('|'));
 
 const cropAliases: Record<string, string> = {
   maize: 'maize',
@@ -107,9 +122,22 @@ const locationCoordinates: Record<string, { lat: number; lng: number }> = {
   mbeya: { lat: -8.9094, lng: 33.4608 },
   mbarali: { lat: -8.45, lng: 34.8 },
   mwanza: { lat: -2.5164, lng: 32.9175 },
+  geita: { lat: -2.8727, lng: 32.232 },
   igoma: { lat: -2.55, lng: 32.93 },
   mwaloni: { lat: -2.516, lng: 32.91 },
   arusha: { lat: -3.3869, lng: 36.683 },
+  lindi: { lat: -10, lng: 39.7167 },
+  manyara: { lat: -4.2167, lng: 35.75 },
+  mara: { lat: -1.5, lng: 33.8 },
+  mtwara: { lat: -10.273, lng: 40.182 },
+  njombe: { lat: -9.3333, lng: 34.7667 },
+  pwani: { lat: -6.7667, lng: 38.9167 },
+  rukwa: { lat: -7.9667, lng: 31.6167 },
+  shinyanga: { lat: -3.661, lng: 33.423 },
+  simiyu: { lat: -2.95, lng: 34.15 },
+  singida: { lat: -4.816, lng: 34.743 },
+  tabora: { lat: -5.016, lng: 32.8 },
+  tanga: { lat: -5.068, lng: 39.098 },
   songwe: { lat: -9.108, lng: 32.934 },
   vwawa: { lat: -9.108, lng: 32.934 },
   tunduma: { lat: -9.302, lng: 32.769 },
@@ -185,26 +213,63 @@ export function estimateRoadDistanceKm(source: MarketPriceEntry, destination: Ma
   return Math.round(straightLineKm * 1.25);
 }
 
+function estimateTransportCostPerBag(
+  source: MarketPriceEntry,
+  destination: MarketPriceEntry,
+  distanceKm: number,
+) {
+  const sourceRegion = normalize(source.region);
+  const destinationRegion = normalize(destination.region);
+  if (sourceRegion === destinationRegion) return 3000;
+
+  const regionPair = [sourceRegion, destinationRegion].sort().join('|');
+  if (LONG_DISTANCE_REGION_PAIRS.includes(regionPair) || distanceKm >= 600) return 18000;
+  if (MEDIUM_DISTANCE_REGION_PAIRS.includes(regionPair) || distanceKm >= 300) return 10000;
+  return 8000;
+}
+
 function entriesByCrop(markets: MarketPriceEntry[]) {
-  const grouped = new Map<string, Array<{ market: MarketPriceEntry; pricePerKg: number }>>();
+  const grouped = new Map<string, Array<{
+    market: MarketPriceEntry;
+    sourcePricePerKg: number | null;
+    sourcePriceType: 'farm_gate' | 'wholesale' | null;
+    wholesalePricePerKg: number | null;
+  }>>();
 
   markets.forEach((market) => {
     if (market.active === false || market.is_active === false) return;
-    const hasBaselinePrice = Object.values(market.priceSources || {})
-      .includes('regional-baseline-estimate');
-    if (market.isLive !== true && !hasBaselinePrice) return;
     const cropNames: Array<[string, number | undefined]> = market.crop_name || market.crop
       ? [[market.crop_name || market.crop || '', market.price_per_kg]]
-      : Object.entries(market.prices || {});
+      : [...new Set([
+        ...Object.keys(market.prices || {}),
+        ...Object.keys(market.farmGatePrices || {}),
+      ])].map((cropId): [string, number | undefined] => [cropId, market.prices?.[cropId]]);
 
-    cropNames.forEach(([cropName, rawPrice]) => {
+    cropNames.forEach(([cropName]) => {
       const cropId = cropIdFor(cropName);
-      const pricePerKg = Number(rawPrice);
-      const cropSource = market.priceSources?.[cropId || ''];
-      if (market.livePrices?.[cropId || ''] !== true && cropSource !== 'regional-baseline-estimate') return;
-      if (!cropId || !Number.isFinite(pricePerKg) || pricePerKg <= 0) return;
+      if (!cropId) return;
+      const wholesalePrice = Number(market.prices?.[cropId]);
+      const farmGatePrice = Number(market.farmGatePrices?.[cropId]);
+      const hasWholesale = Number.isFinite(wholesalePrice)
+        && wholesalePrice > 0
+        && market.priceTierFresh?.[`${cropId}:wholesale`] === true;
+      const hasFarmGate = Number.isFinite(farmGatePrice)
+        && farmGatePrice > 0
+        && market.priceTierFresh?.[`${cropId}:farm_gate`] === true;
+      const sourcePricePerKg = hasFarmGate
+        ? farmGatePrice
+        : hasWholesale
+          ? wholesalePrice
+          : null;
+      const sourcePriceType = hasFarmGate ? 'farm_gate' : hasWholesale ? 'wholesale' : null;
+      if (sourcePricePerKg === null && !hasWholesale) return;
       const entries = grouped.get(cropId) || [];
-      entries.push({ market, pricePerKg });
+      entries.push({
+        market,
+        sourcePricePerKg,
+        sourcePriceType,
+        wholesalePricePerKg: hasWholesale ? wholesalePrice : null,
+      });
       grouped.set(cropId, entries);
     });
   });
@@ -245,25 +310,33 @@ export function calculateArbitrageOpportunities(
 
     entries.forEach((sourceEntry) => {
       if (supplyStatus(sourceEntry.market) === 'uhaba mkubwa') return;
+      if (sourceEntry.sourcePricePerKg === null || sourceEntry.sourcePriceType === null) return;
+      const sourcePricePerKg = sourceEntry.sourcePricePerKg;
+      const sourcePriceType = sourceEntry.sourcePriceType;
 
       entries.forEach((destinationEntry) => {
         if (sourceEntry.market.id === destinationEntry.market.id
-          || destinationEntry.pricePerKg <= sourceEntry.pricePerKg) return;
+          || destinationEntry.wholesalePricePerKg === null
+          || destinationEntry.wholesalePricePerKg <= sourcePricePerKg) return;
 
         const distanceKm = estimateRoadDistanceKm(sourceEntry.market, destinationEntry.market);
-        const sourcePricePerTon = sourceEntry.pricePerKg * 1000;
-        const destinationPricePerTon = destinationEntry.pricePerKg * 1000;
-        const buyingCost = sourcePricePerTon * TONS;
-        const transportCost = distanceKm * TONS * FREIGHT_PER_TON_KM;
-        const cess = buyingCost * CESS_RATE;
-        const handling = HANDLING_PER_BAG * BAGS;
-        const leviesAndHandling = cess + handling;
-        const totalCapitalRequired = buyingCost + transportCost + leviesAndHandling;
-        const grossRevenue = destinationPricePerTon * TONS;
-        const netProfit = grossRevenue - totalCapitalRequired;
+        const cargoWeightKg = BAGS * KILOGRAMS_PER_BAG;
+        const grossSpreadPerKg = destinationEntry.wholesalePricePerKg - sourcePricePerKg;
+        const transportCostPerBag = estimateTransportCostPerBag(
+          sourceEntry.market,
+          destinationEntry.market,
+          distanceKm,
+        );
+        const transportCostPerKg = transportCostPerBag / KILOGRAMS_PER_BAG;
+        const netProfitPerKg = grossSpreadPerKg - transportCostPerKg;
+        const buyingCost = sourcePricePerKg * cargoWeightKg;
+        const transportCost = transportCostPerKg * cargoWeightKg;
+        const totalCapitalRequired = buyingCost + transportCost;
+        const grossRevenue = destinationEntry.wholesalePricePerKg * cargoWeightKg;
+        const netProfit = netProfitPerKg * cargoWeightKg;
         const roiPercentage = (netProfit / totalCapitalRequired) * 100;
 
-        if (netProfit <= 0 || roiPercentage < MINIMUM_ROI) return;
+        if (netProfitPerKg <= 0) return;
 
         const destinationSupply = supplyStatus(destinationEntry.market);
         opportunities.push({
@@ -272,14 +345,17 @@ export function calculateArbitrageOpportunities(
           cropName,
           source: sourceEntry.market,
           destination: destinationEntry.market,
-          sourcePricePerKg: sourceEntry.pricePerKg,
-          destinationPricePerKg: destinationEntry.pricePerKg,
+          sourcePricePerKg,
+          sourcePriceType,
+          destinationPricePerKg: destinationEntry.wholesalePricePerKg,
+          grossSpreadPerKg,
+          transportCostPerKg,
+          transportCostPerBag,
+          netProfitPerKg,
+          netProfitPerBag: netProfitPerKg * KILOGRAMS_PER_BAG,
           distanceKm,
           buyingCost,
           transportCost,
-          cess,
-          handling,
-          leviesAndHandling,
           totalCapitalRequired,
           grossRevenue,
           netProfit,

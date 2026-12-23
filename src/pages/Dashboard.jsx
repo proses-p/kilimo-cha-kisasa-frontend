@@ -7,6 +7,7 @@ import {
 import { useAuth } from '../context/useAuth';
 import api from '../api/axios';
 import DashboardLayout from '../components/DashboardLayout';
+import BrandLeafLoader from '../components/BrandLeafLoader';
 
 const chartValues = [44, 57, 48, 66, 61, 78, 72, 91, 82, 94, 86, 100];
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -186,7 +187,7 @@ export default function Dashboard() {
         </section>
         <section className="farms-section">
             <div className="section-heading"><div><p className="card-kicker">YOUR PORTFOLIO</p><h3>My farms <span>{farms.length}</span></h3></div><button className="text-button" onClick={() => navigate('/farms')}>View all farms <ChevronRight size={16} /></button></div>
-            {loading ? <div className="farm-loading"><span /> Loading your farms...</div> : farms.length === 0 ? <div className="empty-farms"><div><Sprout size={25} /></div><h4>Your farm story starts here.</h4><p>Add your first farm to unlock tailored insights and activity tracking.</p><button className="primary-action" onClick={() => navigate('/farms/create')}><Plus size={17} /> Add your first farm</button></div> : <div className="farm-list">{farms.slice(0, 3).map((farm, index) => <FarmRow key={farm.id} farm={farm} index={index} />)}</div>}
+            {loading ? <div className="farm-loading"><BrandLeafLoader size={16} compact /> Loading your farms...</div> : farms.length === 0 ? <div className="empty-farms"><div><Sprout size={25} /></div><h4>Your farm story starts here.</h4><p>Add your first farm to unlock tailored insights and activity tracking.</p><button className="primary-action" onClick={() => navigate('/farms/create')}><Plus size={17} /> Add your first farm</button></div> : <div className="farm-list">{farms.slice(0, 3).map((farm, index) => <FarmRow key={farm.id} farm={farm} index={index} />)}</div>}
         </section>
     </DashboardLayout>;
 }

@@ -165,7 +165,7 @@
   color: #12392e;
   font-size: clamp(34px, 5vw, 54px);
   font-weight: 750;
-  letter-spacing: -.045em;
+  letter-spacing: 0.01em;
   line-height: 1.08;
 }
 
@@ -288,7 +288,7 @@
   margin: 0;
   color: #162a24;
   font-size: clamp(25px, 3vw, 34px);
-  letter-spacing: -.035em;
+  letter-spacing: 0.01em;
 }
 
 .harvest-section-heading > div:first-child > p:last-child {
@@ -487,7 +487,7 @@
   color: #1b3128;
   font-size: 19px;
   font-weight: 720;
-  letter-spacing: -.02em;
+  letter-spacing: 0.01em;
 }
 
 .verified-badge {
@@ -840,7 +840,7 @@
   margin: 0;
   color: #18382b;
   font-size: 22px;
-  letter-spacing: -.03em;
+  letter-spacing: 0.01em;
 }
 
 .harvest-modal-close {
@@ -1009,7 +1009,7 @@
   margin: 0;
   color: #18382b;
   font-size: clamp(25px, 3vw, 34px);
-  letter-spacing: -.04em;
+  letter-spacing: 0.01em;
 }
 
 .harvest-dashboard-heading > div > p:last-child {
@@ -1132,14 +1132,6 @@
 
 .order-direction-tabs {
   margin: 0 0 18px;
-}
-
-.harvest-spin {
-  animation: harvest-spin 1s linear infinite;
-}
-
-@keyframes harvest-spin {
-  to { transform: rotate(360deg); }
 }
 
 @media (max-width: 980px) {

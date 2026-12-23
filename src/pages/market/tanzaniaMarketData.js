@@ -3,6 +3,10 @@ export const CROPS = [
   { id: 'rice', label: 'Mpunga', english: 'Rice' },
   { id: 'beans', label: 'Maharage', english: 'Beans' },
   { id: 'sunflower', label: 'Alizeti', english: 'Sunflower' },
+  { id: 'sorghum', label: 'Mtama', english: 'Sorghum' },
+  { id: 'millet-bulrush', label: 'Uwele', english: 'Bulrush millet' },
+  { id: 'millet-finger', label: 'Wimbi', english: 'Finger millet' },
+  { id: 'potatoes-irish', label: 'Viazi mviringo', english: 'Irish potatoes' },
 ];
 
 export const cropOption = (id) => {

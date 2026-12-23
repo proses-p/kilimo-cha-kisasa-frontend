@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import api from '../api/axios';
 import DashboardLayout from '../components/DashboardLayout';
+import BrandLeafLoader from '../components/BrandLeafLoader';
 import './Weather.css';
 
 export default function Weather() {
@@ -103,7 +104,7 @@ export default function Weather() {
                 <div className="weather-farm-select-wrap">
                     <label htmlFor="weather-farm-select">Select farm</label>
                     {farmsLoading ? (
-                        <div className="weather-farm-loading">Loading farms...</div>
+                        <div className="weather-farm-loading"><BrandLeafLoader size={16} compact /> Loading farms...</div>
                     ) : farms.length > 0 ? (
                         <select id="weather-farm-select" value={selectedFarmId} onChange={handleFarmChange}>
                             {farms.map(farm => <option key={farm.id} value={farm.id}>{farm.name} — {farm.location}</option>)}
@@ -127,7 +128,7 @@ export default function Weather() {
 
             {selectedFarm && <>
                 {weatherLoading ? (
-                    <div className="weather-state-card"><span className="weather-loader" /> Loading weather for {selectedFarm.name}...</div>
+                    <div className="weather-state-card"><BrandLeafLoader size={18} compact /> Loading weather for {selectedFarm.name}...</div>
                 ) : weather && condition ? (
                     <>
                         <section className={`weather-current-card weather-${condition.type}`} aria-label="Current weather">

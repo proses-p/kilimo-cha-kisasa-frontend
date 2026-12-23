@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { BadgeCheck, Leaf, LoaderCircle, MapPin, Menu, Search, ShieldCheck, Users, X } from 'lucide-react';
+import { BadgeCheck, Leaf, MapPin, Menu, Search, ShieldCheck, Users, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { fetchCooperatives } from '../services/cooperativeService';
+import BrandLeafLoader from '../components/BrandLeafLoader';
 import './VyamaPublic.css';
 
 export default function VyamaPublic() {
@@ -96,7 +97,7 @@ export default function VyamaPublic() {
       </form>
 
       {error && <p className="vyama-public-error" role="alert">{error}</p>}
-      {loading ? <div className="vyama-public-empty"><LoaderCircle className="vyama-public-spin" size={22} /> Inapakia vyama...</div> :
+      {loading ? <div className="vyama-public-empty"><BrandLeafLoader size={22} /> Inapakia vyama...</div> :
         cooperatives.length === 0 ? <div className="vyama-public-empty"><ShieldCheck size={30} /><h3>Hakuna vyama vilivyohakikiwa vilivyopatikana</h3><p>Jaribu jina, mkoa au kichujio kingine.</p></div> :
         <div className="vyama-public-grid">{cooperatives.map((cooperative) => <article key={cooperative.id}>
           <div className="vyama-public-card-cover">

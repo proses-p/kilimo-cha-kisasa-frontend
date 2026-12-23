@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Bug, Camera, Check, Droplets, ImagePlus, LoaderCircle, MapPin, Plus, Sprout } from 'lucide-react';
+import { ArrowLeft, Bug, Camera, Check, Droplets, ImagePlus, MapPin, Plus, Sprout } from 'lucide-react';
 import api from '../api/axios';
 import DashboardLayout from '../components/DashboardLayout';
+import BrandLeafLoader from '../components/BrandLeafLoader';
 
 const initialForm = {
     name: '',
@@ -304,7 +305,7 @@ export default function FarmCreate() {
                         <div className="farm-soil-input-wrap">
                             <input id="farm-soil" name="soil_type" type="text" value={form.soil_type} onChange={handleSoilTypeChange} placeholder="Andika aina ya udongo au tumia AI" maxLength={255} required />
                             <div className="farm-soil-input-actions">
-                                {analyzingSoil && <LoaderCircle className="farm-soil-spinner" size={17} aria-label="Inachambua udongo" />}
+                                {analyzingSoil && <BrandLeafLoader size={17} compact />}
                                 <button type="button" onClick={() => cameraInput.current?.click()} disabled={analyzingSoil} aria-label="Piga picha ya udongo"><Camera size={17} /></button>
                                 <button type="button" onClick={() => uploadInput.current?.click()} disabled={analyzingSoil} aria-label="Pakia picha ya udongo"><ImagePlus size={17} /></button>
                             </div>
