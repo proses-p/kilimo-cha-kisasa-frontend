@@ -232,6 +232,14 @@
   gap: 14px;
 }
 
+.collector-cooperative-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+}
+
 .collector-verified,
 .collector-sync-badge,
 .collector-live-tag {
@@ -899,25 +907,30 @@
   }
 
   .collector-topbar > div {
-    flex: 1;
     min-width: 0;
   }
 
-  .collector-topbar > div strong {
+  .collector-cooperative-heading {
+    flex: 1;
+  }
+
+  .collector-cooperative-heading strong {
     overflow: hidden;
     font-size: 12px;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .collector-verified {
-    max-width: 112px;
+  .collector-cooperative-heading .collector-verified {
+    max-width: 100%;
     font-size: 9px;
     line-height: 1.3;
+    letter-spacing: normal;
   }
 
   .collector-topbar-actions {
     flex: 0 0 auto;
+    margin-left: auto;
     gap: 7px;
   }
 
@@ -1004,11 +1017,22 @@
 
 @media (max-width: 420px) {
   .collector-kpis {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
 
   .collector-kpis article {
-    align-items: center;
+    min-height: 104px;
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .collector-kpis article div {
+    gap: 3px;
+  }
+
+  .collector-kpis strong {
+    font-size: 15px;
   }
 
   .collector-price-row {

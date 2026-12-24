@@ -60,7 +60,7 @@ export default function CollectorDashboard() {
   const [notice, setNotice] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
-  const [activeSection, setActiveSection] = useState(navigation[0].id);
+  const [activeTab, setActiveTab] = useState(navigation[0].id);
   const [search, setSearch] = useState('');
   const [weights, setWeights] = useState({});
   const [showDirectEntry, setShowDirectEntry] = useState(false);
@@ -218,9 +218,9 @@ export default function CollectorDashboard() {
   };
 
   const goToSection = (id) => {
-    setActiveSection(id);
+    setActiveTab(id);
     setSidebarOpen(false);
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.querySelector('.collector-main')?.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   if (loading) {
@@ -256,7 +256,7 @@ export default function CollectorDashboard() {
         {navigation.map(({ id, label, icon: Icon }) => <button
           type="button"
           key={id}
-          className={`collector-nav-link ${activeSection === id ? 'active' : ''}`}
+          className={`collector-nav-link ${activeTab === id ? 'active' : ''}`}
           onClick={() => goToSection(id)}
           title={label}
           aria-label={label}
@@ -276,9 +276,12 @@ export default function CollectorDashboard() {
     <main className="collector-main">
       <header className="collector-topbar">
         <button type="button" className="collector-menu-button" onClick={() => setSidebarOpen(true)} aria-label="Fungua menyu"><Menu size={21} /></button>
-        <div><span>KITUO CHA UKUSANYAJI</span><strong>{workspace?.cooperative?.name || 'Kituo chako'}</strong></div>
+        <div className="collector-cooperative-heading">
+          <span>KITUO CHA UKUSANYAJI</span>
+          <strong>{workspace?.cooperative?.name || 'Kituo chako'}</strong>
+          <span className="collector-verified"><BadgeCheck size={15} /> Ushirika {workspace?.cooperative?.verification_status === 'verified' ? 'umeidhinishwa' : 'unasubiri uthibitisho'}</span>
+        </div>
         <div className="collector-topbar-actions">
-          <span className="collector-verified"><BadgeCheck size={16} /> Ushirika {workspace?.cooperative?.verification_status === 'verified' ? 'umeidhinishwa' : 'unasubiri uthibitisho'}</span>
           <NotificationBell />
         </div>
       </header>
@@ -287,7 +290,7 @@ export default function CollectorDashboard() {
         {error && <div className="collector-message error" role="alert">{error}</div>}
         {notice && <div className="collector-message success" role="status">{notice}</div>}
 
-        <section id="collector-overview" className="collector-section collector-overview">
+        {activeTab === 'collector-overview' && <section id="collector-overview" className="collector-section collector-overview">
           <div className="collector-welcome">
             <div>
               <p className="collector-eyebrow">KITUO CHA UKUSANYAJI MAZAO</p>
@@ -304,9 +307,9 @@ export default function CollectorDashboard() {
             <article><span className="collector-kpi-icon purple"><Truck size={19} /></span><div><small>Mzigo uliouzwa</small><strong>{Number(summary.dispatched_or_sold_bags || 0).toLocaleString('sw-TZ', { maximumFractionDigits: 1 })}</strong><span>Magunia yaliyofungwa</span></div></article>
             <article><span className="collector-kpi-icon mint"><Wallet size={19} /></span><div><small>Faida kamili iliyofungwa</small><strong>{money(summary.confirmed_net_payouts)}</strong><span>Faida halisi ya wakulima</span></div></article>
           </div>
-        </section>
+        </section>}
 
-        <section id="collector-intake" className="collector-section collector-panel">
+        {activeTab === 'collector-intake' && <section id="collector-intake" className="collector-section collector-panel">
           <div className="collector-section-heading">
             <div><p className="collector-eyebrow">MAPOKEZI NA MIZANI</p><h2>Uhakiki wa Mizigo Ghalani</h2><span>Pima mizigo kwa mizani na thibitisha uzito halisi kabla ya mauzo.</span></div>
             <button type="button" className="collector-button secondary" onClick={() => setShowDirectEntry((value) => !value)}><Plus size={16} /> Ingiza Mzigo wa Kituoni</button>
@@ -360,9 +363,9 @@ export default function CollectorDashboard() {
               </tbody>
             </table>
           </div>
-        </section>
+        </section>}
 
-        <section id="collector-settlement" className="collector-section collector-panel">
+        {activeTab === 'collector-settlement' && <section id="collector-settlement" className="collector-section collector-panel">
           <div className="collector-section-heading">
             <div><p className="collector-eyebrow">MAUZO NA MAKATO</p><h2>Usafirishaji na Hesabu Halisi</h2><span>Funga hesabu kwa kutumia bei ya mauzo na gharama halisi za mzigo.</span></div>
             <span className="collector-live-tag"><span /> Hesabu ya moja kwa moja</span>
@@ -402,9 +405,9 @@ export default function CollectorDashboard() {
                 </button>
               </aside>
             </form>}
-        </section>
+        </section>}
 
-        <section id="collector-farmer-ledger" className="collector-section collector-panel">
+        {activeTab === 'collector-farmer-ledger' && <section id="collector-farmer-ledger" className="collector-section collector-panel">
           <div className="collector-section-heading">
             <div><p className="collector-eyebrow">LEJA YA WAKULIMA</p><h2>Faida na Malipo Yaliyofungwa</h2><span>Hesabu iliyothibitishwa husawazishwa moja kwa moja kwenye leja ya ushirika ya kila mkulima.</span></div>
             <span className="collector-sync-badge"><CheckCircle2 size={15} /> Inasawazishwa</span>
@@ -427,7 +430,7 @@ export default function CollectorDashboard() {
             </table>
           </div>
           <div className="collector-farmer-sync-note"><Users size={17} /><span>Kila mkulima anaona kiasi chake kilichogawiwa, soko halisi na tarehe ya malipo kwenye <strong>Soko la Wakulima</strong>.</span><ChevronRight size={17} /></div>
-        </section>
+        </section>}
 
         <footer className="collector-footer"><Clock3 size={14} /> Taarifa husasishwa baada ya kila uhakiki na kufungwa kwa hesabu.</footer>
       </div>
