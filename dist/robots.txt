@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /collector
+Disallow: /dashboard
+Disallow: /api
+
+Sitemap: https://kilimo-cha-kisasa-frontend.vercel.app/sitemap.xml

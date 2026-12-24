@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://kilimo-cha-kisasa-frontend.vercel.app/</loc>
+  </url>
+  <url>
+    <loc>https://kilimo-cha-kisasa-frontend.vercel.app/soko-la-wakulima</loc>
+  </url>
+  <url>
+    <loc>https://kilimo-cha-kisasa-frontend.vercel.app/soko-na-fursa</loc>
+  </url>
+  <url>
+    <loc>https://kilimo-cha-kisasa-frontend.vercel.app/vyama</loc>
+  </url>
+  <url>
+    <loc>https://kilimo-cha-kisasa-frontend.vercel.app/login</loc>
+  </url>
+  <url>
+    <loc>https://kilimo-cha-kisasa-frontend.vercel.app/register</loc>
+  </url>
+</urlset>
