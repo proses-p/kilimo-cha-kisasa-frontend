@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BadgeCheck, Bot, CalendarDays, CheckCircle2, Clock3, MapPin, Package, Plus, RefreshCw, Scale, Search, ShieldCheck, Sprout, Users, Wallet } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { BadgeCheck, Bot, CalendarDays, CheckCircle2, Clock3, MapPin, Package, Plus, RefreshCw, Scale, Search, ShieldCheck, Sprout, Users, Wallet, X } from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout';
 import BrandLeafLoader from '../components/BrandLeafLoader';
 import { fetchCooperatives, fetchMyCooperatives, requestCooperativeMembership } from '../services/cooperativeService';
@@ -14,6 +15,13 @@ const estimateMoney = (value) => {
   return `${amount < 0 ? '-Tsh ' : 'Tsh '}${Math.abs(amount).toLocaleString('sw-TZ', { maximumFractionDigits: 0 })}`;
 };
 const fallbackCropOptions = ['Mahindi', 'Mpunga', 'Maharage', 'Alizeti', 'Mtama', 'Ulezi', 'Karanga', 'Kahawa'];
+const fallbackCooperativeImage = 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=240&q=82';
+const cropImages = [
+  { terms: ['mahindi', 'maize', 'corn', 'nafaka'], url: 'https://images.unsplash.com/photo-1551754655-cd27e38d2076?auto=format&fit=crop&w=240&q=82' },
+  { terms: ['alizeti', 'sunflower', 'mafuta'], url: 'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=240&q=82' },
+  { terms: ['mpunga', 'rice', 'paddy'], url: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=240&q=82' },
+  { terms: ['maharage', 'beans', 'bean'], url: 'https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=240&q=82' },
+];
 const cropAliases = {
   mahindi: 'maize',
   'mahindi meupe': 'maize',
@@ -118,6 +126,12 @@ const cropName = (crop) => ({
   'tomatoes-bitter': 'Nyanya chungu',
   wheat: 'Ngano',
 }[String(crop || '').trim().toLowerCase()] || crop || 'Zao');
+const cooperativeCropImage = (cooperative) => {
+  const crop = (cooperative.primary_crops || []).join(' ').toLowerCase();
+  return cropImages.find(({ terms }) => terms.some((term) => crop.includes(term)))?.url
+    || cooperative.cover_image_path
+    || fallbackCooperativeImage;
+};
 const harvestStatus = (status) => ({
   verified: 'Imethibitishwa',
   corrected: 'Imerekebishwa',
@@ -306,7 +320,133 @@ function CooperativeDirectory({ onJoined, onOpenCoop }) {
   </section>;
 }
 
-function CooperativeWorkspace({ cooperative }) {
+function CooperativeJoinSheet({ cooperative, onClose, onJoin }) {
+  const [accepted, setAccepted] = useState(false);
+  const [joining, setJoining] = useState(false);
+  const [error, setError] = useState('');
+  const crops = cooperative.primary_crops || [];
+
+  const submit = async () => {
+    if (!accepted || joining) return;
+    setJoining(true);
+    setError('');
+    try {
+      await onJoin(cooperative);
+    } catch (requestError) {
+      setError(swahiliError(requestError, 'Imeshindikana kujiunga na ushirika.'));
+    } finally {
+      setJoining(false);
+    }
+  };
+
+  return <div
+    className="soko-coop-sheet-backdrop"
+    onMouseDown={(event) => event.target === event.currentTarget && !joining && onClose()}
+  >
+    <section className="soko-coop-sheet" role="dialog" aria-modal="true" aria-labelledby="soko-coop-sheet-title">
+      <div className="soko-coop-sheet-handle" aria-hidden="true" />
+      <header className="soko-coop-sheet-header">
+        <div><p>JIUNGE NA USHIRIKA</p><h2 id="soko-coop-sheet-title">{cooperative.name}</h2></div>
+        <button type="button" onClick={onClose} disabled={joining} aria-label="Funga"><X size={19} /></button>
+      </header>
+      <div className="soko-coop-sheet-body">
+        <p className="soko-coop-sheet-location"><MapPin size={15} /> {[cooperative.village, cooperative.district, cooperative.region].filter(Boolean).join(', ') || 'Eneo halijatajwa'}</p>
+        <section className="soko-coop-sheet-crops">
+          <h3>Maeneo ya kilimo</h3>
+          <div>{crops.length
+            ? crops.map((crop) => <span key={crop}><Sprout size={12} />{crop}</span>)
+            : <span><Sprout size={12} />Mazao mbalimbali</span>}</div>
+        </section>
+        <section className="soko-coop-sheet-leader">
+          <div><small>Mwenyekiti</small><strong>{cooperative.chairperson_name || 'Jina halijatajwa'}</strong><span>{cooperative.chairperson_title || 'Cheo hakijatajwa'}</span></div>
+          {cooperative.signature_url
+            ? <img src={resolvePublicAsset(cooperative.signature_url)} alt="Saini rasmi ya mwenyekiti" onError={(event) => { event.currentTarget.hidden = true; }} />
+            : <span className="soko-coop-no-signature">Saini haijawekwa</span>}
+        </section>
+        <section className="soko-coop-sheet-rules">
+          <h3>Sheria na Masharti ya Kikundi</h3>
+          <p>{cooperative.rules || 'Ushirika huu bado haujaweka sheria za uanachama.'}</p>
+        </section>
+        {error && <p className="soko-coop-sheet-error" role="alert">{error}</p>}
+        <label className="soko-coop-sheet-accept">
+          <input type="checkbox" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} />
+          <span>Nimesoma na nimekubali sheria zote za kikundi hiki</span>
+        </label>
+      </div>
+      <footer className="soko-coop-sheet-actions">
+        <button type="button" className="soko-coop-sheet-cancel" onClick={onClose} disabled={joining}>Ghairi</button>
+        <button type="button" className="soko-primary" disabled={!accepted || joining} onClick={submit}>
+          {joining ? <BrandLeafLoader size={16} compact /> : <CheckCircle2 size={16} />}
+          {joining ? 'Inajiunga...' : 'Jiunge na Kikundi Sasa'}
+        </button>
+      </footer>
+    </section>
+  </div>;
+}
+
+function CooperativeCircleBar({
+  cooperatives,
+  joinedCooperativeIds,
+  activeCooperativeId,
+  onSelect,
+  onJoin,
+}) {
+  const [selectedCooperative, setSelectedCooperative] = useState(null);
+  const joinedIds = new Set((joinedCooperativeIds || []).map(String));
+
+  return <>
+    <section className="soko-cooperative-storybar" aria-label="Vyama ulivyojiunga navyo na vingine">
+      <div className="soko-cooperative-storybar-heading">
+        <div><p>JUMUIYA YA WAKULIMA</p><h2>Vyama vya Ushirika</h2></div>
+        <span>{cooperatives.length} vyama</span>
+      </div>
+      <div className="soko-cooperative-storybar-scroll">
+        {cooperatives.map((item) => {
+          const isJoined = joinedIds.has(String(item.id));
+          const isActive = String(item.id) === String(activeCooperativeId);
+          const image = cooperativeCropImage(item);
+          return <button
+            key={item.id}
+            type="button"
+            className={`soko-cooperative-story ${isJoined ? 'joined' : ''} ${isActive ? 'active' : ''}`}
+            onClick={() => {
+              if (isJoined) onSelect(item);
+              else setSelectedCooperative(item);
+            }}
+            aria-label={isJoined ? `Fungua ${item.name}` : `Angalia sheria na ujiunge na ${item.name}`}
+            aria-current={isActive ? 'true' : undefined}
+          >
+            <span className="soko-cooperative-story-avatar">
+              <img src={image} alt="" loading="lazy" onError={(event) => {
+                if (event.currentTarget.src !== fallbackCooperativeImage) event.currentTarget.src = fallbackCooperativeImage;
+                else event.currentTarget.style.visibility = 'hidden';
+              }} />
+              {isJoined && <span className="soko-cooperative-live"><i />LIVE</span>}
+              {!isJoined && <span className="soko-cooperative-join-plus">+</span>}
+            </span>
+            <span className="soko-cooperative-story-name" title={item.name}>{item.name}</span>
+          </button>;
+        })}
+      </div>
+    </section>
+    {selectedCooperative && <CooperativeJoinSheet
+      cooperative={selectedCooperative}
+      onClose={() => setSelectedCooperative(null)}
+      onJoin={async (cooperative) => {
+        await onJoin(cooperative);
+        setSelectedCooperative(null);
+      }}
+    />}
+  </>;
+}
+
+function CooperativeWorkspace({
+  cooperative,
+  allCooperatives,
+  joinedCooperativeIds,
+  onSelectCooperative,
+  onJoinCooperative,
+}) {
   const [workspace, setWorkspace] = useState(null);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -453,6 +593,13 @@ function CooperativeWorkspace({ cooperative }) {
   const formatWeight = (weight) => `${Number(weight || 0).toLocaleString('sw-TZ', { maximumFractionDigits: 1 })} kg`;
 
   return <section className="soko-workspace">
+    <CooperativeCircleBar
+      cooperatives={allCooperatives}
+      joinedCooperativeIds={joinedCooperativeIds}
+      activeCooperativeId={cooperative.id}
+      onSelect={onSelectCooperative}
+      onJoin={onJoinCooperative}
+    />
     {notice && <p className="soko-notice">{notice}</p>}
     {error && <p className="soko-error">{error}</p>}
     <header className="soko-workspace-hero">
@@ -615,14 +762,55 @@ function CooperativeWorkspace({ cooperative }) {
 export default function CooperativeMarketplace() {
   const [mine, setMine] = useState({ memberships: { data: [] }, submitted: [] });
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedCooperativeId = searchParams.get('cooperative_id');
 
-  const loadMine = async () => {
+  const loadMine = useCallback(async (cooperativeId) => {
     setLoading(true);
-    try { setMine(await fetchMyCooperatives()); } finally { setLoading(false); }
-  };
-  useEffect(() => { loadMine(); }, []);
+    setLoadError('');
+    try {
+      setMine(await fetchMyCooperatives(cooperativeId));
+    } catch (requestError) {
+      setMine({
+        memberships: { data: [] },
+        submitted: [],
+        all_cooperatives: [],
+        joined_cooperative_ids: [],
+        active_cooperative: null,
+      });
+      setLoadError(swahiliError(requestError, 'Imeshindikana kupakia taarifa za ushirika.'));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+  useEffect(() => {
+    void Promise.resolve().then(() => loadMine(selectedCooperativeId));
+  }, [loadMine, selectedCooperativeId]);
 
-  const activeMembership = (mine.memberships?.data || []).find((membership) => membership.status === 'active');
-  const content = loading ? <div className="soko-state"><BrandLeafLoader /> Inapakia eneo lako...</div> : activeMembership?.cooperative ? <CooperativeWorkspace cooperative={activeMembership.cooperative} /> : <CooperativeDirectory onJoined={loadMine} />;
+  const selectCooperative = (cooperative) => {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      next.set('cooperative_id', String(cooperative.id));
+      return next;
+    });
+  };
+  const joinCooperative = async (cooperative) => {
+    await requestCooperativeMembership(cooperative.id, cooperative.current_rule?.id);
+    selectCooperative(cooperative);
+  };
+  const activeCooperative = mine.active_cooperative;
+  const content = loading
+    ? <div className="soko-state"><BrandLeafLoader /> Inapakia eneo lako...</div>
+    : activeCooperative
+      ? <CooperativeWorkspace
+        key={activeCooperative.id}
+        cooperative={activeCooperative}
+        allCooperatives={mine.all_cooperatives || []}
+        joinedCooperativeIds={mine.joined_cooperative_ids || []}
+        onSelectCooperative={selectCooperative}
+        onJoinCooperative={joinCooperative}
+      />
+      : <>{loadError && <p className="soko-error" role="alert">{loadError}</p>}<CooperativeDirectory onJoined={() => loadMine(selectedCooperativeId)} /></>;
   return <DashboardLayout breadcrumb="Soko la Wakulima" activeAction="cooperative-market">{content}</DashboardLayout>;
 }

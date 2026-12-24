@@ -11,8 +11,10 @@ export async function fetchCooperative(cooperativeId) {
 }
 
 
-export async function fetchMyCooperatives() {
-  const response = await api.get('/cooperatives/mine/list');
+export async function fetchMyCooperatives(cooperativeId) {
+  const response = await api.get('/cooperatives/mine/list', {
+    params: cooperativeId ? { cooperative_id: cooperativeId } : undefined,
+  });
   return response.data.data;
 }
 

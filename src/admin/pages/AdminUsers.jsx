@@ -4,7 +4,6 @@ import { useAuth } from '../../context/useAuth';
 import {
   assignControlCenterUserRole,
   fetchControlCenterUsers,
-  fetchVerifiedCooperatives,
   setControlCenterUserStatus,
 } from '../../services/adminApi';
 import {
@@ -16,17 +15,19 @@ import {
 import { controlStyles } from '../components/controlCenterUtils';
 
 const fieldStyle = controlStyles.input;
+const responseMessage = (requestError, fallback) =>
+  Object.values(requestError?.response?.data?.errors || {}).flat()[0]
+  || requestError?.response?.data?.message
+  || fallback;
 
 export default function AdminUsers() {
   const { user: currentUser } = useAuth();
   const [users, setUsers] = useState([]);
-  const [cooperatives, setCooperatives] = useState([]);
   const [filters, setFilters] = useState({ q: '', role: '', region: '' });
   const [appliedFilters, setAppliedFilters] = useState({ q: '', role: '', region: '' });
   const [pagination, setPagination] = useState({ current_page: 1, last_page: 1 });
   const [page, setPage] = useState(1);
   const [roles, setRoles] = useState({});
-  const [cooperativeIds, setCooperativeIds] = useState({});
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(null);
   const [error, setError] = useState('');
@@ -73,30 +74,22 @@ export default function AdminUsers() {
     return () => { active = false; };
   }, [appliedFilters, page]);
 
-  useEffect(() => {
-    fetchVerifiedCooperatives()
-      .then((response) => setCooperatives(response.data.data || []))
-      .catch((requestError) => setError(requestError.response?.data?.message || 'Imeshindikana kupakia vyama vya ushirika.'));
-  }, []);
-
   const assignRole = async (target) => {
     const role = roles[target.id] || (target.role === 'user' ? 'farmer' : target.role);
-    const cooperative_id = cooperativeIds[target.id];
-    if (role === 'collector' && !cooperative_id) {
-      setError('Chagua ushirika uliothibitishwa kabla ya kumpa mtumiaji jukumu la mkusanyaji.');
-      return;
-    }
     setWorking(target.id);
     setError('');
     setNotice('');
     try {
-      await assignControlCenterUserRole(target.id, { role, cooperative_id: role === 'collector' ? cooperative_id : null });
-      setNotice(role === 'collector'
-        ? 'Jukumu limewekwa; uanachama unasubiri mtumiaji akubali sheria za ushirika.'
-        : 'Jukumu la mtumiaji limesasishwa.');
+      const response = await assignControlCenterUserRole(target.id, { role });
+      const updatedRole = response.data?.data?.role || role;
+      setUsers((current) => current.map((item) => item.id === target.id
+        ? { ...item, role: updatedRole }
+        : item));
+      setRoles((current) => ({ ...current, [target.id]: updatedRole }));
+      setNotice('Jukumu limebadilishwa kikamilifu!');
       await loadUsers();
     } catch (requestError) {
-      setError(requestError.response?.data?.message || 'Imeshindikana kubadilisha jukumu.');
+      setError(responseMessage(requestError, 'Imeshindikana kubadilisha jukumu.'));
     } finally {
       setWorking(null);
     }
@@ -152,14 +145,10 @@ export default function AdminUsers() {
               <td style={controlStyles.td}>
                 {['farmer', 'user', 'collector'].includes(item.role) ? <div style={{ display: 'grid', gap: 7, minWidth: 150 }}>
                   <select style={fieldStyle} value={roles[item.id] || currentRole} onChange={(event) => setRoles({ ...roles, [item.id]: event.target.value })}>
-                    <option value="farmer">Mkulima</option><option value="collector">Mkusanyaji</option>
+                    <option value="farmer">Mkulima</option><option value="collector">Mkusanyaji</option><option value="admin">Msimamizi</option>
                   </select>
-                  {(roles[item.id] || currentRole) === 'collector' && <select style={fieldStyle} value={cooperativeIds[item.id] || ''} onChange={(event) => setCooperativeIds({ ...cooperativeIds, [item.id]: event.target.value })}>
-                    <option value="">Chagua ushirika</option>
-                    {cooperatives.map((cooperative) => <option key={cooperative.id} value={cooperative.id}>{cooperative.name}</option>)}
-                  </select>}
                   <AdminButton secondary disabled={working === item.id || protectedAccount} onClick={() => assignRole(item)}>
-                    <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><UserRoundCog size={14} />Weka jukumu</span>
+                    <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><UserRoundCog size={14} />{working === item.id ? 'Inahifadhi...' : 'Weka jukumu'}</span>
                   </AdminButton>
                 </div> : <span style={{ color: '#087548', fontWeight: 700 }}>
                   {item.role === 'admin' ? 'Msimamizi' : ['bwana_shamba', 'agronomist'].includes(item.role) ? 'Mtaalamu' : item.role === 'extension_officer' ? 'Afisa Ugani' : item.role}

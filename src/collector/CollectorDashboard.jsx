@@ -22,13 +22,21 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import api from '../api/axios';
 import BrandLeafLoader from '../components/BrandLeafLoader';
+import NotificationBell from '../components/NotificationBell';
 import './CollectorDashboard.css';
 
 const money = (value) => `TSh ${Number(value || 0).toLocaleString('sw-TZ', { maximumFractionDigits: 2 })}`;
 const weight = (value) => `${Number(value || 0).toLocaleString('sw-TZ', { maximumFractionDigits: 2 })} kg`;
-const dateLabel = (value) => value
-  ? new Intl.DateTimeFormat('sw-TZ', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${value}T00:00:00`))
-  : 'Haijawekwa';
+const dateLabel = (value) => {
+  if (!value) return 'Haijawekwa';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Haijawekwa';
+  return new Intl.DateTimeFormat('sw-TZ', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(date);
+};
 const requestError = (error, fallback) =>
   Object.values(error?.response?.data?.errors || {}).flat()[0]
   || error?.response?.data?.message
@@ -269,7 +277,10 @@ export default function CollectorDashboard() {
       <header className="collector-topbar">
         <button type="button" className="collector-menu-button" onClick={() => setSidebarOpen(true)} aria-label="Fungua menyu"><Menu size={21} /></button>
         <div><span>KITUO CHA UKUSANYAJI</span><strong>{workspace?.cooperative?.name || 'Kituo chako'}</strong></div>
-        <span className="collector-verified"><BadgeCheck size={16} /> Ushirika {workspace?.cooperative?.verification_status === 'verified' ? 'umeidhinishwa' : 'unasubiri uthibitisho'}</span>
+        <div className="collector-topbar-actions">
+          <span className="collector-verified"><BadgeCheck size={16} /> Ushirika {workspace?.cooperative?.verification_status === 'verified' ? 'umeidhinishwa' : 'unasubiri uthibitisho'}</span>
+          <NotificationBell />
+        </div>
       </header>
 
       <div className="collector-content">

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/useAuth';
 import BrandLeafLoader from '../../components/BrandLeafLoader';
+import NotificationBell from '../../components/NotificationBell';
 
 const navigation = [
   { to: '/admin/dashboard', label: 'Muhtasari Mkuu', icon: LayoutDashboard },
@@ -98,7 +99,10 @@ export default function AdminLayout() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#155b3b', fontWeight: 700 }}>
           <Menu size={19} /> Kituo cha Usimamizi
         </div>
-        <span style={{ color: '#5a7367', fontSize: 13 }}>{user.name}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <NotificationBell />
+          <span style={{ color: '#5a7367', fontSize: 13 }}>{user.name}</span>
+        </div>
       </header>
       <main style={{ maxWidth: 1600, margin: '0 auto', padding: 'clamp(18px, 3vw, 36px)' }}>
         <Outlet />
