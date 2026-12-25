@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-    baseURL: `${(import.meta.env.VITE_API_URL || '').replace(/\/+$/, '')}/api`,
+    baseURL: '/api',
     headers: {
         'Accept': 'application/json',
     }
@@ -13,6 +13,13 @@ api.interceptors.request.use((config) => {
     if (token) {
         config.headers.Authorization = `Bearer ${token}`;
     }
+
+    const method = (config.method || '').toLowerCase();
+    if (['put', 'patch', 'delete'].includes(method)) {
+        config.headers['X-HTTP-Method-Override'] = method.toUpperCase();
+        config.method = 'post';
+    }
+    
     return config;
 });
 
