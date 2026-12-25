@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { BadgeCheck, Bot, CalendarDays, CheckCircle2, Clock3, MapPin, Package, Plus, RefreshCw, Scale, Search, ShieldCheck, Sprout, Users, Wallet, X } from 'lucide-react';
+import { BadgeCheck, Bot, CalendarDays, CheckCircle2, Clock3, MapPin, Package, Plus, RefreshCw, Scale, ShieldCheck, SlidersHorizontal, Sprout, Users, Wallet, X } from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout';
 import BrandLeafLoader from '../components/BrandLeafLoader';
 import { fetchCooperatives, fetchMyCooperatives, requestCooperativeMembership } from '../services/cooperativeService';
@@ -16,6 +16,39 @@ const estimateMoney = (value) => {
 };
 const fallbackCropOptions = ['Mahindi', 'Mpunga', 'Maharage', 'Alizeti', 'Mtama', 'Ulezi', 'Karanga', 'Kahawa'];
 const fallbackCooperativeImage = 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=240&q=82';
+const cooperativeRegions = [
+  'Arusha', 'Dar es Salaam', 'Dodoma', 'Geita', 'Iringa', 'Kagera', 'Katavi',
+  'Kigoma', 'Kilimanjaro', 'Lindi', 'Manyara', 'Mara', 'Mbeya', 'Morogoro',
+  'Mtwara', 'Mwanza', 'Njombe', 'Pemba Kaskazini', 'Pemba Kusini', 'Pwani',
+  'Rukwa', 'Ruvuma', 'Shinyanga', 'Simiyu', 'Singida', 'Songwe', 'Tabora',
+  'Tanga', 'Unguja Kaskazini', 'Unguja Kusini', 'Mjini Magharibi',
+];
+const cooperativeJourney = [
+  {
+    title: 'Jiunge na Ushirika',
+    description: 'Jiunge na chama cha ushirika kilichothibitishwa na uongozi wa eneo lako kwa uwazi na usalama.',
+    image: 'https://images.unsplash.com/photo-1592982537447-6f2a6a0a7f0d?auto=format&fit=crop&w=1400&q=88',
+    alt: 'Mkulima akifanya kazi shambani',
+  },
+  {
+    title: 'Pata Mavuno Yako',
+    description: 'Vuna mazao yako, funga magunia yako kwa ubora, na uyarekodi moja kwa moja kwenye mfumo.',
+    image: 'https://images.unsplash.com/photo-1551754655-cd27e38d2076?auto=format&fit=crop&w=1400&q=88',
+    alt: 'Mahindi yakiwa tayari kuvunwa shambani',
+  },
+  {
+    title: 'Peleka Mavuno Ghalani',
+    description: 'Peleka mzigo wako kwenye kituo au ghala la ukusanyaji lililo karibu nawe ili uhakikiwe uzito.',
+    image: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1400&q=88',
+    alt: 'Mashamba ya mazao yanayoelekea kituo cha ukusanyaji',
+  },
+  {
+    title: 'Uza na Upate Faida',
+    description: 'Uza kwa bei kubwa ya soko la pamoja na upokee faida yako kamili moja kwa moja baada ya mauzo.',
+    image: 'https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?auto=format&fit=crop&w=1400&q=88',
+    alt: 'Mavuno na mapato ya mkulima',
+  },
+];
 const cropImages = [
   { terms: ['mahindi', 'maize', 'corn', 'nafaka'], url: 'https://images.unsplash.com/photo-1551754655-cd27e38d2076?auto=format&fit=crop&w=240&q=82' },
   { terms: ['alizeti', 'sunflower', 'mafuta'], url: 'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=240&q=82' },
@@ -221,8 +254,9 @@ function RulesModal({ cooperative, onClose, onJoin }) {
   </div>;
 }
 
-function CooperativeDirectory({ onJoined, onOpenCoop }) {
-  const [filters, setFilters] = useState({ search: '', region: '', district: '', village: '', crop: '' });
+function CooperativeDirectory({ onJoined }) {
+  const [region, setRegion] = useState('');
+  const [filterOpen, setFilterOpen] = useState(false);
   const [cooperatives, setCooperatives] = useState([]);
   const [pagination, setPagination] = useState({ current_page: 1, last_page: 1, per_page: 12, total: 0 });
   const [activeParams, setActiveParams] = useState({});
@@ -230,6 +264,8 @@ function CooperativeDirectory({ onJoined, onOpenCoop }) {
   const [gpsStatus, setGpsStatus] = useState('');
   const [selected, setSelected] = useState(null);
   const [notice, setNotice] = useState('');
+  const [activeJourneyStep, setActiveJourneyStep] = useState(0);
+  const [journeyPaused, setJourneyPaused] = useState(false);
 
   const load = async (params = {}, page = 1) => {
     setLoading(true);
@@ -250,10 +286,21 @@ function CooperativeDirectory({ onJoined, onOpenCoop }) {
     }
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { void Promise.resolve().then(() => load()); }, []);
 
-  const update = (key) => (event) => setFilters((current) => ({ ...current, [key]: event.target.value }));
-  const search = (event) => { event.preventDefault(); load(filters, 1); };
+  useEffect(() => {
+    if (journeyPaused) return undefined;
+    const interval = window.setInterval(() => {
+      setActiveJourneyStep((current) => (current + 1) % cooperativeJourney.length);
+    }, 4500);
+    return () => window.clearInterval(interval);
+  }, [journeyPaused]);
+
+  const filterByRegion = (nextRegion) => {
+    setRegion(nextRegion);
+    setFilterOpen(false);
+    load(nextRegion ? { region: nextRegion } : {}, 1);
+  };
   const locate = () => {
     if (!navigator.geolocation) {
       setGpsStatus('GPS haipatikani kwenye kivinjari hiki.');
@@ -264,7 +311,7 @@ function CooperativeDirectory({ onJoined, onOpenCoop }) {
       (position) => {
         setGpsStatus('Vyama vimepangwa kwa umbali wa karibu.');
         load({
-          ...filters,
+          ...(region ? { region } : {}),
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
           radius_km: 200,
@@ -286,17 +333,78 @@ function CooperativeDirectory({ onJoined, onOpenCoop }) {
   };
 
   return <section className="soko-directory">
-    <div className="soko-directory-heading"><div><p>Find & Join</p><h1>Tafuta Ushirika Wako</h1></div><button type="button" className="soko-gps" onClick={locate}><MapPin size={16} /> Tafuta Karibu Nami</button></div>
+    <div className="soko-directory-heading"><div><p>TAFUTA NA UJIUNGE</p><h1>Tafuta ushirika wako</h1></div></div>
+    <div className="soko-directory-toolbar">
+      <button type="button" className="soko-gps" onClick={locate}><MapPin size={16} /> Tafuta Karibu Nami</button>
+      <div className="soko-region-filter">
+        <button
+          type="button"
+          className={`soko-region-filter-trigger ${region ? 'is-active' : ''}`}
+          onClick={() => setFilterOpen((current) => !current)}
+          aria-label="Chuja ushirika kwa mkoa"
+          aria-expanded={filterOpen}
+          aria-haspopup="true"
+        >
+          <SlidersHorizontal size={18} />
+          {region && <i aria-hidden="true" />}
+        </button>
+        {filterOpen && <div className="soko-region-filter-popover">
+          <label htmlFor="cooperative-region-filter">Chagua Mkoa</label>
+          <select
+            id="cooperative-region-filter"
+            value={region}
+            onChange={(event) => filterByRegion(event.target.value)}
+          >
+            <option value="">Mikoa Yote</option>
+            {cooperativeRegions.map((name) => <option key={name} value={name}>{name}</option>)}
+          </select>
+          <button type="button" onClick={() => filterByRegion('')}>Mikoa Yote</button>
+        </div>}
+      </div>
+    </div>
+    <section
+      className="soko-journey-hero"
+      aria-label="Hatua za kujiunga na ushirika"
+      onMouseEnter={() => setJourneyPaused(true)}
+      onMouseLeave={() => setJourneyPaused(false)}
+      onFocus={() => setJourneyPaused(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setJourneyPaused(false);
+      }}
+    >
+      <div className="soko-journey-slides">
+        {cooperativeJourney.map((step, index) => <article
+          key={step.title}
+          className={`soko-journey-slide ${index === activeJourneyStep ? 'is-active' : ''}`}
+          aria-hidden={index !== activeJourneyStep}
+        >
+          <img src={step.image} alt={step.alt} />
+          <div className="soko-journey-image-overlay" />
+          <span className="soko-journey-step-badge">{index + 1}. {step.title}</span>
+          <div className="soko-journey-copy">
+            <p>SAFARI YA MKULIMA</p>
+            <h2>{step.title}</h2>
+            <span>{step.description}</span>
+          </div>
+        </article>)}
+      </div>
+      <div className="soko-journey-controls" role="tablist" aria-label="Chagua hatua ya safari">
+        {cooperativeJourney.map((step, index) => <button
+          type="button"
+          key={step.title}
+          className={`soko-journey-indicator ${index === activeJourneyStep ? 'is-active' : ''}`}
+          role="tab"
+          aria-selected={index === activeJourneyStep}
+          aria-label={`Hatua ya ${index + 1}: ${step.title}`}
+          onClick={() => setActiveJourneyStep(index)}
+        >
+          <span>{index + 1}</span>
+          <small>{step.title}</small>
+        </button>)}
+      </div>
+    </section>
     {gpsStatus && <p className="soko-directory-status">{gpsStatus}</p>}
     {notice && <p className="soko-directory-status">{notice}</p>}
-    <form className="soko-directory-filters" onSubmit={search}>
-      <label><Search size={16} /><input value={filters.search} onChange={update('search')} placeholder="Jina au namba ya usajili" /></label>
-      <input value={filters.region} onChange={update('region')} placeholder="Mkoa" />
-      <input value={filters.district} onChange={update('district')} placeholder="Wilaya" />
-      <input value={filters.village} onChange={update('village')} placeholder="Kijiji" />
-      <input value={filters.crop} onChange={update('crop')} placeholder="Zao" />
-      <button type="submit" className="soko-primary">Tafuta</button>
-    </form>
     {loading ? <div className="soko-state"><BrandLeafLoader /> Inapakia vyama...</div> : cooperatives.length === 0 ? <div className="soko-state"><ShieldCheck size={32} /><h2>Hakuna ushirika uliohakikiwa unaolingana</h2><p>Badilisha kichujio au chagua eneo kwa mikono.</p></div> : <div className="soko-directory-grid">{cooperatives.map((cooperative) => <article className="soko-coop-card" key={cooperative.id}>
       <div className="soko-coop-cover"><span className="soko-verified"><BadgeCheck size={14} /> {cooperative.source === 'TFC Directory' ? 'Imeorodheshwa TFC' : 'Imethibitishwa'}</span><b className="soko-category">{cooperative.category || 'Haijatajwa'}</b></div>
       <div className="soko-coop-content"><h2>{cooperative.name}</h2>
